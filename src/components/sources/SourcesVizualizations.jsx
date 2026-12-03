@@ -54,7 +54,7 @@ function SourcesVizualizations() {
 
   return (
     <div className="c-sourcesVizualizations">
-      <div className="c-sourcesVizualizations__wrap">
+      <div className="c-chart__scroll">
         <GroupedColumn data={chartData} />
       </div>
     </div>

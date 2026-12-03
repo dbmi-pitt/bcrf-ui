@@ -1,14 +1,17 @@
 'use client';
 
-import { useContext, useMemo } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import AppSpinner from '@/components/AppSpinner';
 import ClearFilters from '@/components/search/ClearFilters';
 import Facets from '@/components/search/Facets';
 import SummaryCard from '@/components/sources/SummaryCard';
-import SearchContext, { SearchProvider, selectedFacetsFromCheckedKeys } from '@/context/SearchContext';
+import SearchContext, {
+  SearchProvider,
+  selectedFacetsFromCheckedKeys,
+} from '@/context/SearchContext';
 import { filtersToQueryString } from '@/lib/urlFilters';
 import { CloseOutlined } from '@ant-design/icons';
-import { Masonry, Tag } from 'antd';
+import { Drawer, Masonry, Tag } from 'antd';
 import SourcesVizualizations from './SourcesVizualizations';
 import log from 'xac-loglevel';
 import THEME from '@/lib/theme';
@@ -19,7 +22,9 @@ const onCardTagClick = ({ data, tag, value }) => {
 };
 
 function SourcesExplorerBody() {
-  const { cards, facets, selectedFacets, isBusy, applyFilters, clearFilters } = useContext(SearchContext);
+  const { cards, facets, selectedFacets, isBusy, applyFilters, clearFilters } =
+    useContext(SearchContext);
+  const [showFilters, setShowFilters] = useState(false);
 
   const tags = useMemo(() => {
     if (!selectedFacets) return [];
@@ -76,18 +81,53 @@ function SourcesExplorerBody() {
               </Tag>
             ))}
           </div>
-          <div className="col-lg-2">
-            <button className="c-btn c-btn--secondary rounded-0 mb-2 d-block float-end">
+        </div>
+        <div className="row mb-2">
+          <div className="col-12 text-lg-end">
+            <button className="c-btn c-btn--secondary rounded-0 c-manifestBtn">
               <span>Manifest </span>
               <i className="text-white bi bi-download"></i>
             </button>
           </div>
         </div>
+        <div className="d-lg-none mb-3">
+          <button
+            className="c-btn c-btn--secondary rounded-0 d-block w-100 mb-2"
+            onClick={() => setShowFilters(true)}
+          >
+            <span>Show Filters</span>
+          </button>
+        </div>
         <div className="row">
-          <div className="col-lg-2">
+          <div className="d-none d-lg-block col-lg-2">
             <ClearFilters />
             <Facets />
           </div>
+
+          <Drawer
+            title="Filters"
+            open={showFilters}
+            onClose={() => setShowFilters(false)}
+            placement="left"
+            styles={{
+              section: {
+                marginTop: '80px',
+                height: 'calc(100% - 80px)',
+              },
+            }}
+          >
+            <div>
+              <button
+                className="c-btn c-btn--secondary rounded-0 d-block w-100 mb-2"
+                onClick={() => setShowFilters(false)}
+              >
+                <span>Save Filters</span>
+              </button>
+            </div>
+            <ClearFilters />
+            <Facets />
+          </Drawer>
+
           <div className="col-lg-10">
             {cards && (
               <Masonry
