@@ -1,13 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import {
-  VictoryLegend,
   VictoryAxis,
-  VictoryGroup,
   VictoryBar,
   VictoryChart,
+  VictoryGroup,
+  VictoryLabel,
+  VictoryLegend,
   VictoryTheme,
   VictoryTooltip,
-  VictoryLabel,
 } from 'victory';
 
 import THEME from '@/lib/theme';
@@ -24,7 +24,7 @@ const DoubleLabel = (props) => {
         fill={'#333'}
         style={{ fontSize: 12, fontWeight: 'bold' }}
       >
-        <tspan className='axisValue'>{datum.value}</tspan>
+        <tspan className="axisValue">{datum.value}</tspan>
       </text>
       <text
         x={x}
@@ -33,7 +33,7 @@ const DoubleLabel = (props) => {
         fill={'#333'}
         style={{ fontSize: 12, fontWeight: 'bold' }}
       >
-        <tspan className='axisValue'>{datum.total}</tspan>
+        <tspan className="axisValue">{datum.total}</tspan>
       </text>
     </g>
   );
@@ -85,12 +85,11 @@ function GroupedColumn({
   },
 }) {
   const containerRef = useRef(null);
-  
-  
-  /** 
+
+  /**
    * Victory package is limited and oddly doesn't allow for wrapping its VictoryChart children in a single <g> tag.
    * Thus this method does just that after render with JS.
-   * Individual <g> tags in the VictoryContainer are all wrapped into a single <g> tag called "c-chart__group" 
+   * Individual <g> tags in the VictoryContainer are all wrapped into a single <g> tag called "c-chart__group"
    * and a style transform to move the <g> down so the legend doesn't overlap the bars.
    */
   const wrapAllInGroup = () => {
@@ -114,21 +113,32 @@ function GroupedColumn({
       svg.setAttribute('height', newHeight);
       svg.appendChild(legend).appendChild(group);
     }
-  }
+  };
   useEffect(() => {
     wrapAllInGroup();
-   }, [data]);
+  }, [data]);
+
+  const sourceCount = Object.values(data)[0]?.length || 0;
+
+  const chartWidth = Math.max(500, sourceCount * 90);
 
   return (
-    <div className="c-chart__groupedColumn d-flex justify-content-start" ref={containerRef}>
+    <div
+      className="c-chart__groupedColumn d-flex justify-content-start"
+      ref={containerRef}
+    >
       <VictoryChart
         key={new Date().getTime()}
         theme={VictoryTheme.clean}
-        width={500}
+        width={chartWidth}
         minDomain={style.minDomain}
         maxDomain={style.maxDomain}
       >
-        <VictoryLegend orientation="horizontal" x={60} data={getLegendData(data)} />
+        <VictoryLegend
+          orientation="horizontal"
+          x={60}
+          data={getLegendData(data)}
+        />
         <VictoryGroup offset={50}>{getBars(data, style)}</VictoryGroup>
         <VictoryAxis dependentAxis tickFormat={style.tickFormat} />
         <VictoryAxis
@@ -136,10 +146,7 @@ function GroupedColumn({
             text.length > 9 ? `${text.slice(0, 9)}` : text
           }
           tickLabelComponent={
-            <VictoryLabel
-              angle={20}
-              textAnchor="start"
-              dy={10} />
+            <VictoryLabel angle={20} textAnchor="start" dy={10} />
           }
         />
       </VictoryChart>

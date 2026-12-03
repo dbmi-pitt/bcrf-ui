@@ -11,7 +11,7 @@ function AppFooter() {
           <div className="row mb-4">
             <div className="col col--filler"></div>
             <div className="col col-lg-6 col-xl-5 mx-auto my-3">
-              <div className="c-footer__logos">
+              <div className="c-footer__logos d-flex flex-column flex-md-row align-items-center justify-content-center">
                 <Image
                   src="/imgs/bcrf-logo-pink-white-text.png"
                   className="w-fixed"
@@ -19,7 +19,9 @@ function AppFooter() {
                   width={159}
                   height={101}
                 />
-                <span className="c-footer__divider"></span>
+
+                <span className="c-footer__divider d-none d-md-block"></span>
+
                 <Image
                   src="/imgs/upitt-logo-white-text.png"
                   className="w-fixed c-footer__logo--Pitt"
@@ -28,6 +30,7 @@ function AppFooter() {
                   height={101}
                 />
               </div>
+
               <p className="c-footer__meta c-footer__tagline my-4">
                 A partnership between BCRF and{' '}
                 <span> the University of Pittsburgh</span>
