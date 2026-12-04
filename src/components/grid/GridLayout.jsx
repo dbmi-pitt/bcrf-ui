@@ -65,6 +65,28 @@ function getChartLayout(chart) {
   );
 }
 
+function createMobileLayout(charts) {
+  let y = 0;
+
+  return charts.map((chart, index) => {
+    const size = getChartLayout(chart);
+
+    const item = {
+      i: chart.id ?? `chart-${index}`,
+      x: 0,
+      y,
+      w: 12,
+      h: size.h,
+      minW: 12,
+      minH: size.minH,
+    };
+
+    y += size.h;
+
+    return item;
+  });
+}
+
 function createLayout(charts) {
   let x = 0;
   let y = 0;
@@ -91,13 +113,13 @@ function createLayout(charts) {
 }
 
 export default function GridLayout({
-  dataSource,
-  charts,
-  initialData,
-  initialFilters,
-  initialTags,
-  header,
-}) {
+                                     dataSource,
+                                     charts,
+                                     initialData,
+                                     initialFilters,
+                                     initialTags,
+                                     header,
+                                   }) {
   const STORAGE_KEY = `grid-layout-${dataSource}`;
   const { width, containerRef, mounted } = useContainerWidth({
     measureBeforeMount: true,
@@ -131,6 +153,12 @@ export default function GridLayout({
       setGridWidth(width);
     }
   }, [width, mounted]);
+
+  useEffect(() => {
+    if (!mounted || width === 0) return;
+
+    setLayout(width < 768 ? createMobileLayout(charts) : createLayout(charts));
+  }, [width, mounted, charts]);
 
   const filterTags = Object.entries(tags).flatMap(([chartId, values]) => {
     return values.map((value) => ({
@@ -209,9 +237,9 @@ export default function GridLayout({
       prev.map((item) =>
         item.i === widgetKey
           ? {
-              ...item,
-              ...sizing,
-            }
+            ...item,
+            ...sizing,
+          }
           : item,
       ),
     );
@@ -341,7 +369,7 @@ export default function GridLayout({
             Reset Layout
           </button>
           <ReactGridLayout
-            dragConfig={{ enabled: true, handle: '.drag-header-handle' }}
+            dragConfig={{ enabled: width >= 768, handle: '.drag-header-handle' }}
             width={gridWidth}
             layout={visibleLayout}
             cols={12}
