@@ -1,9 +1,18 @@
 import Unauthorized from '@/app/unauthorized';
 import BasicLayout from '@/components/layout/BasicLayout';
 import SourceNavbar from '@/components/SourceNavbar';
+import { getGroupsForSource } from '@/lib/database/groups';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
 import { getSummaryDataSource } from '@/lib/sources/services';
+import { Card, Tag } from 'antd';
+import { Pencil, Plus, Users } from 'lucide-react';
+
+function isSourceAdminGroup(group) {
+  return group.permissions.some(
+    (permission) => permission.key === PERMISSION.SOURCE_ADMIN,
+  );
+}
 
 export async function generateMetadata({ params }) {
   const { dataSource } = await params;
@@ -21,12 +30,96 @@ export default async function Page({ params }) {
     return <Unauthorized />;
   }
 
+  const groups = (await getGroupsForSource(dataSource)).sort(
+    (a, b) => Number(isSourceAdminGroup(b)) - Number(isSourceAdminGroup(a)),
+  );
+
   return (
-    <BasicLayout fluid={true}>
+    <BasicLayout>
       <SourceNavbar dataSource={dataSource} />
-      <div className="card px-4 py-3 mt-2">
-        <h1 className="fs-4">Administration</h1>
+
+      <div className="d-flex justify-content-between align-items-center my-3">
+        <h1 id="sourceAdminTitle" className="h3 mb-0">
+          Groups and permissions
+        </h1>
+        <span className="c-btn c-btn--secondary text-white d-inline-flex align-items-center gap-1">
+          <Plus aria-hidden="true" size={16} />
+          Add Group
+        </span>
       </div>
+
+      {groups.length > 0 ? (
+        groups.map((group) => (
+          <Card
+            key={group.uuid}
+            className="c-summaryCard mb-3"
+            title={<span className="h5 mb-0">{group.name}</span>}
+            extra={
+              isSourceAdminGroup(group) ? (
+                <Tag className="me-0">Admin</Tag>
+              ) : (
+                <span
+                  className="c-btn c-btn--text d-inline-flex align-items-center justify-content-end gap-2 flex-shrink-0"
+                  style={{ width: '7rem' }}
+                >
+                  <Pencil aria-hidden="true" size={16} />
+                  Edit
+                </span>
+              )
+            }
+          >
+            {group.description && (
+              <div className="d-flex align-items-center pt-0 pb-3 border-bottom">
+                <p className="mb-0">{group.description}</p>
+              </div>
+            )}
+
+            <div className="d-flex align-items-center gap-3 py-3 border-bottom">
+              <strong className="flex-shrink-0" style={{ width: '7rem' }}>
+                Permissions
+              </strong>
+              <div className="d-flex flex-wrap gap-2 flex-grow-1">
+                {group.permissions.map((permission) => (
+                  <Tag className="mb-0" key={permission.key}>
+                    {permission.description || permission.key}
+                  </Tag>
+                ))}
+              </div>
+              {!isSourceAdminGroup(group) && (
+                <span
+                  className="c-btn c-btn--text d-inline-flex align-items-center justify-content-end gap-2 flex-shrink-0"
+                  style={{ width: '7rem' }}
+                >
+                  <Pencil aria-hidden="true" size={16} />
+                  Edit
+                </span>
+              )}
+            </div>
+
+            <div className="d-flex align-items-center gap-3 py-3">
+              <strong className="flex-shrink-0" style={{ width: '7rem' }}>
+                Users
+              </strong>
+              <div className="d-flex flex-wrap gap-2 flex-grow-1">
+                {group.users.map((user) => (
+                  <Tag className="mb-0" key={user.email}>
+                    {user.name || user.email}
+                  </Tag>
+                ))}
+              </div>
+              <span
+                className="c-btn c-btn--text d-inline-flex align-items-center justify-content-end gap-2 flex-shrink-0"
+                style={{ width: '7rem' }}
+              >
+                <Users aria-hidden="true" size={16} />
+                Manage
+              </span>
+            </div>
+          </Card>
+        ))
+      ) : (
+        <p>No groups have been added to this source.</p>
+      )}
     </BasicLayout>
   );
 }
