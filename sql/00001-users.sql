@@ -70,7 +70,7 @@ CREATE TABLE `groups` (
     INDEX idx_groups_source (source)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO groups (uuid, name, source, description) VALUES
+INSERT INTO `groups` (uuid, name, source, description) VALUES
     ('21420174-8290-4dd5-87e7-0a70003402ad', 'BCRF Global Read',  'bcrf-global', 'Virtual group representing read access to all sources.'),
     ('d2416ff1-84ff-4087-8632-cd5a46be5a34', 'BCRF Global Admin', 'bcrf-global', 'Virtual group representing admin access to all sources.');
 
