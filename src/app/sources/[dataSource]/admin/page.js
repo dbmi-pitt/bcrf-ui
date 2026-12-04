@@ -1,12 +1,14 @@
 import Unauthorized from '@/app/unauthorized';
 import BasicLayout from '@/components/layout/BasicLayout';
 import SourceNavbar from '@/components/SourceNavbar';
+import AddGroupButton from '@/components/sources/AddGroupButton';
 import { getGroupsForSource } from '@/lib/database/groups';
+import { getGroupPermissionDescriptions } from '@/lib/database/permissions';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
 import { getSummaryDataSource } from '@/lib/sources/services';
 import { Card, Tag } from 'antd';
-import { Pencil, Plus, Users } from 'lucide-react';
+import { Pencil, Users } from 'lucide-react';
 
 function isSourceAdminGroup(group) {
   return group.permissions.some(
@@ -30,7 +32,11 @@ export default async function Page({ params }) {
     return <Unauthorized />;
   }
 
-  const groups = (await getGroupsForSource(dataSource)).sort(
+  const [sourceGroups, permissionDescriptions] = await Promise.all([
+    getGroupsForSource(dataSource),
+    getGroupPermissionDescriptions(),
+  ]);
+  const groups = sourceGroups.sort(
     (a, b) => Number(isSourceAdminGroup(b)) - Number(isSourceAdminGroup(a)),
   );
 
@@ -42,10 +48,10 @@ export default async function Page({ params }) {
         <h1 id="sourceAdminTitle" className="h3 mb-0">
           Groups and permissions
         </h1>
-        <span className="c-btn c-btn--secondary text-white d-inline-flex align-items-center gap-1">
-          <Plus aria-hidden="true" size={16} />
-          Add Group
-        </span>
+        <AddGroupButton
+          permissionDescriptions={permissionDescriptions}
+          dataSource={dataSource}
+        />
       </div>
 
       {groups.length > 0 ? (
@@ -53,6 +59,7 @@ export default async function Page({ params }) {
           <Card
             key={group.uuid}
             className="c-summaryCard mb-3"
+            style={{ cursor: 'auto' }}
             title={<span className="h5 mb-0">{group.name}</span>}
             extra={
               isSourceAdminGroup(group) ? (
@@ -60,7 +67,7 @@ export default async function Page({ params }) {
               ) : (
                 <span
                   className="c-btn c-btn--text d-inline-flex align-items-center justify-content-end gap-2 flex-shrink-0"
-                  style={{ width: '7rem' }}
+                  style={{ width: '7rem', cursor: 'pointer' }}
                 >
                   <Pencil aria-hidden="true" size={16} />
                   Edit
@@ -88,7 +95,7 @@ export default async function Page({ params }) {
               {!isSourceAdminGroup(group) && (
                 <span
                   className="c-btn c-btn--text d-inline-flex align-items-center justify-content-end gap-2 flex-shrink-0"
-                  style={{ width: '7rem' }}
+                  style={{ width: '7rem', cursor: 'pointer' }}
                 >
                   <Pencil aria-hidden="true" size={16} />
                   Edit
@@ -109,7 +116,7 @@ export default async function Page({ params }) {
               </div>
               <span
                 className="c-btn c-btn--text d-inline-flex align-items-center justify-content-end gap-2 flex-shrink-0"
-                style={{ width: '7rem' }}
+                style={{ width: '7rem', cursor: 'pointer' }}
               >
                 <Users aria-hidden="true" size={16} />
                 Manage

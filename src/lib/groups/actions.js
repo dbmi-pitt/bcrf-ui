@@ -1,0 +1,40 @@
+'use server';
+
+import { createGroup as createGroupInDatabase } from '@/lib/database/groups';
+import {
+  createGroupSchema,
+  formatGroupValidationErrors,
+} from '@/lib/groups/schema';
+import { PERMISSION } from '@/lib/permission/constants';
+import { hasCurrentUserPermission } from '@/lib/permission/services';
+import log from 'xac-loglevel';
+
+/**
+ * Validate and create a source group, its grants, and its memberships.
+ *
+ * @param {unknown} input - Group details submitted by the administrator.
+ * @returns {Promise<{success: true} | {success: false, error?: string, fieldErrors?: Record<string, string[]>}>}
+ */
+export async function createGroup(input) {
+  const parsed = createGroupSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, ...formatGroupValidationErrors(parsed.error) };
+  }
+
+  try {
+    const authorized = await hasCurrentUserPermission(parsed.data.source, [
+      PERMISSION.SUPER_ADMIN,
+      PERMISSION.SOURCE_ADMIN,
+    ]);
+    if (!authorized) {
+      log.warn('Unauthorized attempt to create a source group');
+      return { success: false, error: 'You are not authorized to create groups.' };
+    }
+
+    await createGroupInDatabase(parsed.data);
+    return { success: true };
+  } catch (error) {
+    log.error('Failed to create group:', error);
+    return { success: false, error: 'Unable to create the group. Please try again.' };
+  }
+}

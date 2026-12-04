@@ -1,6 +1,45 @@
 import { getDatabasePool } from '@/lib/database/index';
 import { PERMISSION } from '@/lib/permission/constants';
+import { randomUUID } from 'crypto';
 import 'server-only';
+
+/**
+ * Create a group and its grants and memberships atomically.
+ *
+ * @param {{source: string, name: string, description: string, permissions: string[], users: string[]}} group
+ * @returns {Promise<void>}
+ */
+export async function createGroup(group) {
+  const connection = await getDatabasePool().getConnection();
+  try {
+    await connection.beginTransaction();
+    try {
+      const uuid = randomUUID();
+      await connection.query(
+        'INSERT INTO `groups` (uuid, source, name, description) VALUES (?, ?, ?, ?)',
+        [uuid, group.source, group.name, group.description || null],
+      );
+      if (group.permissions.length) {
+        await connection.query(
+          'INSERT INTO group_grants (group_uuid, permission_key) VALUES ?',
+          [group.permissions.map((permission) => [uuid, permission])],
+        );
+      }
+      if (group.users.length) {
+        await connection.query(
+          'INSERT INTO group_memberships (group_uuid, user_email) VALUES ?',
+          [group.users.map((user) => [uuid, user])],
+        );
+      }
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    }
+  } finally {
+    connection.release();
+  }
+}
 
 /**
  * Get groups and their permissions and members for a source, excluding global
