@@ -1,5 +1,7 @@
 .c-sourcesVizualizations
   padding 5px 20px
+  +md-max()
+    padding 0 0 5px
   &__spinner
     min-height 300px
     display grid
@@ -9,6 +11,7 @@
     > div
       padding-bottom 10px
   .VictoryContainer
+    touch-action auto !important
     width initial !important
     tspan
       &.axisValue
