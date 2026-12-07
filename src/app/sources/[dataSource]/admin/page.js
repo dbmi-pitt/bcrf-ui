@@ -3,13 +3,14 @@ import BasicLayout from '@/components/layout/BasicLayout';
 import SourceNavbar from '@/components/SourceNavbar';
 import AddGroupButton from '@/components/sources/AddGroupButton';
 import EditGroupButton from '@/components/sources/EditGroupButton';
+import EditGroupPermissionsButton from '@/components/sources/EditGroupPermissionsButton';
 import { getGroupsForSource } from '@/lib/database/groups';
 import { getGroupPermissionDescriptions } from '@/lib/database/permissions';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
 import { getSummaryDataSource } from '@/lib/sources/services';
 import { Card, Tag } from 'antd';
-import { Pencil, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 
 function isSourceAdminGroup(group) {
   return group.permissions.some(
@@ -95,13 +96,17 @@ export default async function Page({ params }) {
                 ))}
               </div>
               {!isSourceAdminGroup(group) && (
-                <span
-                  className="c-btn c-btn--text d-inline-flex align-items-center justify-content-end gap-2 flex-shrink-0"
-                  style={{ width: '7rem', cursor: 'pointer' }}
-                >
-                  <Pencil aria-hidden="true" size={16} />
-                  Edit
-                </span>
+                <EditGroupPermissionsButton
+                  group={{
+                    uuid: group.uuid,
+                    name: group.name,
+                    permissions: group.permissions.map(
+                      (permission) => permission.key,
+                    ),
+                  }}
+                  dataSource={dataSource}
+                  permissionDescriptions={permissionDescriptions}
+                />
               )}
             </div>
 

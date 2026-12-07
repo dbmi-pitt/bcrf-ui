@@ -30,6 +30,11 @@ export const updateGroupDetailsSchema = createGroupSchema
   .extend({ uuid: z.uuid('Invalid group identifier.') })
   .strict();
 
+export const updateGroupPermissionsSchema = createGroupSchema
+  .pick({ source: true, permissions: true })
+  .extend({ uuid: z.uuid('Invalid group identifier.') })
+  .strict();
+
 export function formatGroupValidationErrors(error) {
   const { fieldErrors, formErrors } = z.flattenError(error);
   const { source, uuid, ...formFieldErrors } = fieldErrors;

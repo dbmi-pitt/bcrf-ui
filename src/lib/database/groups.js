@@ -1,5 +1,8 @@
 import { getDatabasePool } from '@/lib/database/index';
-import { PERMISSION } from '@/lib/permission/constants';
+import {
+  GROUP_PERMISSION_OPTIONS,
+  PERMISSION,
+} from '@/lib/permission/constants';
 import { randomUUID } from 'crypto';
 import 'server-only';
 
@@ -67,6 +70,65 @@ export async function updateGroupDetails(group) {
     ],
   );
   return result.affectedRows > 0;
+}
+
+/**
+ * Replace editable grants for an unprotected group in a single transaction.
+ *
+ * @param {{uuid: string, source: string, permissions: string[]}} group
+ * @returns {Promise<boolean>} Whether an editable group was found.
+ */
+export async function updateGroupPermissions(group) {
+  const connection = await getDatabasePool().getConnection();
+  try {
+    await connection.beginTransaction();
+    try {
+      const [groups] = await connection.query(
+        'SELECT uuid FROM `groups` WHERE uuid = ? AND source = ? FOR UPDATE',
+        [group.uuid, group.source],
+      );
+      if (!groups.length) {
+        await connection.rollback();
+        return false;
+      }
+
+      const [grants] = await connection.query(
+        'SELECT permission_key FROM group_grants WHERE group_uuid = ? FOR UPDATE',
+        [group.uuid],
+      );
+      const protectedPermissions = [
+        PERMISSION.SOURCE_ADMIN,
+        PERMISSION.SUPER_ADMIN,
+        PERMISSION.READ,
+      ];
+      if (
+        grants.some((grant) =>
+          protectedPermissions.includes(grant.permission_key),
+        )
+      ) {
+        await connection.rollback();
+        return false;
+      }
+
+      await connection.query(
+        'DELETE FROM group_grants WHERE group_uuid = ? AND permission_key IN (?)',
+        [group.uuid, GROUP_PERMISSION_OPTIONS.map((option) => option.key)],
+      );
+      if (group.permissions.length) {
+        await connection.query(
+          'INSERT INTO group_grants (group_uuid, permission_key) VALUES ?',
+          [group.permissions.map((permission) => [group.uuid, permission])],
+        );
+      }
+      await connection.commit();
+      return true;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    }
+  } finally {
+    connection.release();
+  }
 }
 
 /**

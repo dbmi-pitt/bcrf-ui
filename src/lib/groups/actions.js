@@ -3,11 +3,13 @@
 import {
   createGroup as createGroupInDatabase,
   updateGroupDetails as updateGroupDetailsInDatabase,
+  updateGroupPermissions as updateGroupPermissionsInDatabase,
 } from '@/lib/database/groups';
 import {
   createGroupSchema,
   formatGroupValidationErrors,
   updateGroupDetailsSchema,
+  updateGroupPermissionsSchema,
 } from '@/lib/groups/schema';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
@@ -87,6 +89,48 @@ export async function updateGroupDetails(input) {
     return {
       success: false,
       error: 'Unable to update the group. Please try again.',
+    };
+  }
+}
+
+/**
+ * Validate and update the editable permissions of a source group.
+ *
+ * @param {unknown} input - Group permissions submitted by the administrator.
+ * @returns {Promise<{success: true} | {success: false, error?: string, fieldErrors?: Record<string, string[]>}>}
+ */
+export async function updateGroupPermissions(input) {
+  const parsed = updateGroupPermissionsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, ...formatGroupValidationErrors(parsed.error) };
+  }
+
+  try {
+    const authorized = await hasCurrentUserPermission(parsed.data.source, [
+      PERMISSION.SUPER_ADMIN,
+      PERMISSION.SOURCE_ADMIN,
+    ]);
+    if (!authorized) {
+      log.warn('Unauthorized attempt to update group permissions');
+      return {
+        success: false,
+        error: 'You are not authorized to edit group permissions.',
+      };
+    }
+
+    const updated = await updateGroupPermissionsInDatabase(parsed.data);
+    if (!updated) {
+      return {
+        success: false,
+        error: 'The group was not found or its permissions cannot be edited.',
+      };
+    }
+    return { success: true };
+  } catch (error) {
+    log.error('Failed to update group permissions:', error);
+    return {
+      success: false,
+      error: 'Unable to update permissions. Please try again.',
     };
   }
 }

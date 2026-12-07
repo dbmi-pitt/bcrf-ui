@@ -1,24 +1,16 @@
 'use client';
 
 import { createGroup } from '@/lib/groups/actions';
-import { GROUP_PERMISSION_OPTIONS } from '@/lib/permission/constants';
 import THEME from '@/lib/theme';
 import { searchUsersForSource } from '@/lib/users/actions';
 import { LoadingOutlined } from '@ant-design/icons';
-import {
-  Checkbox,
-  ConfigProvider,
-  message,
-  Modal,
-  Select,
-  Spin,
-  Tooltip,
-} from 'antd';
-import { CircleHelp, Plus, X } from 'lucide-react';
+import { ConfigProvider, message, Modal, Select, Spin } from 'antd';
+import { Plus, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import styles from './AddGroupButton.module.css';
 import GroupDetailsFields, { FieldError } from './GroupDetailsFields';
+import GroupPermissionsFields from './GroupPermissionsFields';
 
 export default function AddGroupButton({ permissionDescriptions, dataSource }) {
   const router = useRouter();
@@ -189,53 +181,18 @@ export default function AddGroupButton({ permissionDescriptions, dataSource }) {
               clearFieldError('description');
             }}
           />
-          <fieldset
+          <GroupPermissionsFields
             className="pb-3 border-bottom"
-            aria-describedby={
-              fieldErrors.permissions
-                ? 'new-group-permissions-error'
-                : undefined
-            }
-          >
-            <legend className="fs-6 mb-1">Permissions</legend>
-            <ConfigProvider
-              theme={{ token: { colorPrimary: THEME.colors.pink } }}
-            >
-              <Checkbox.Group
-                className="d-flex flex-column gap-2"
-                value={permissions}
-                onChange={(values) => {
-                  setPermissions(values);
-                  clearFieldError('permissions');
-                }}
-                disabled={saving}
-              >
-                {GROUP_PERMISSION_OPTIONS.map(({ key, label }) => (
-                  <div key={key} className="d-flex align-items-center gap-2">
-                    <Checkbox className="fs-6" value={key}>
-                      {label}
-                    </Checkbox>
-                    <Tooltip
-                      title={permissionDescriptions[key]}
-                      trigger={['hover', 'focus', 'click']}
-                    >
-                      <button
-                        type="button"
-                        className="c-btn c-btn--text d-inline-flex align-items-center"
-                        aria-label={`About ${label} permission`}
-                      >
-                        <CircleHelp aria-hidden="true" size={16} />
-                      </button>
-                    </Tooltip>
-                  </div>
-                ))}
-              </Checkbox.Group>
-            </ConfigProvider>
-            <FieldError
-              id="new-group-permissions-error"
-              messages={fieldErrors.permissions}
-            />
-          </fieldset>
+            idPrefix="new-group"
+            permissions={permissions}
+            permissionDescriptions={permissionDescriptions}
+            errors={fieldErrors.permissions}
+            disabled={saving}
+            onChange={(values) => {
+              setPermissions(values);
+              clearFieldError('permissions');
+            }}
+          />
           <div className="mt-3">
             <label htmlFor="new-group-users" className="d-block mb-1">
               Users
