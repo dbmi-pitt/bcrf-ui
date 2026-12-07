@@ -6,6 +6,7 @@ import DeleteGroupButton from '@/components/sources/DeleteGroupButton';
 import EditGroupButton from '@/components/sources/EditGroupButton';
 import EditGroupPermissionsButton from '@/components/sources/EditGroupPermissionsButton';
 import ManageGroupUsersButton from '@/components/sources/ManageGroupUsersButton';
+import UserGroupsButton from '@/components/sources/UserGroupsButton';
 import { getGroupsForSource } from '@/lib/database/groups';
 import { getGroupPermissionDescriptions } from '@/lib/database/permissions';
 import { PERMISSION } from '@/lib/permission/constants';
@@ -47,14 +48,17 @@ export default async function Page({ params }) {
     <BasicLayout>
       <SourceNavbar dataSource={dataSource} />
 
-      <div className="d-flex justify-content-between align-items-center my-3">
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 my-3">
         <h1 id="sourceAdminTitle" className="h3 mb-0">
           Groups and permissions
         </h1>
-        <AddGroupButton
-          permissionDescriptions={permissionDescriptions}
-          dataSource={dataSource}
-        />
+        <div className="d-flex flex-wrap gap-2">
+          <UserGroupsButton key={dataSource} dataSource={dataSource} />
+          <AddGroupButton
+            permissionDescriptions={permissionDescriptions}
+            dataSource={dataSource}
+          />
+        </div>
       </div>
 
       {groups.length > 0 ? (

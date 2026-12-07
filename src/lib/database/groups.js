@@ -7,6 +7,25 @@ import { randomUUID } from 'crypto';
 import 'server-only';
 
 /**
+ * Get a user's group memberships within a single source.
+ *
+ * @param {string} source
+ * @param {string} email
+ * @returns {Promise<{uuid: string, name: string}[]>}
+ */
+export async function getGroupsForUserInSource(source, email) {
+  const [groups] = await getDatabasePool().query(
+    `SELECT g.uuid, g.name
+     FROM \`groups\` g
+     INNER JOIN group_memberships gm ON gm.group_uuid = g.uuid
+     WHERE g.source = ? AND gm.user_email = ?
+     ORDER BY g.name, g.uuid`,
+    [source, email],
+  );
+  return groups;
+}
+
+/**
  * Delete an unprotected group belonging to a source.
  *
  * @param {{uuid: string, source: string}} group
