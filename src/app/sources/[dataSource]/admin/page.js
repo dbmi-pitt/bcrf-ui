@@ -89,11 +89,15 @@ export default async function Page({ params }) {
                 Permissions
               </strong>
               <div className="d-flex flex-wrap gap-2 flex-grow-1">
-                {group.permissions.map((permission) => (
-                  <Tag className="mb-0" key={permission.key}>
-                    {permission.description || permission.key}
-                  </Tag>
-                ))}
+                {group.permissions.length > 0 ? (
+                  group.permissions.map((permission) => (
+                    <Tag className="mb-0" key={permission.key}>
+                      {permission.description || permission.key}
+                    </Tag>
+                  ))
+                ) : (
+                  <span className="text-muted">No permissions assigned.</span>
+                )}
               </div>
               {!isSourceAdminGroup(group) && (
                 <EditGroupPermissionsButton
@@ -115,11 +119,15 @@ export default async function Page({ params }) {
                 Users
               </strong>
               <div className="d-flex flex-wrap gap-2 flex-grow-1">
-                {group.users.map((user) => (
-                  <Tag className="mb-0" key={user.email}>
-                    {user.name || user.email}
-                  </Tag>
-                ))}
+                {group.users.length > 0 ? (
+                  group.users.map((user) => (
+                    <Tag className="mb-0" key={user.email}>
+                      {user.name || user.email}
+                    </Tag>
+                  ))
+                ) : (
+                  <span className="text-muted">No users added yet.</span>
+                )}
               </div>
               <ManageGroupUsersButton
                 group={{
