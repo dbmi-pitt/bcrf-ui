@@ -18,6 +18,7 @@ export default function GroupDetailsFields({
   onDescriptionChange,
   fieldErrors,
   disabled,
+  descriptionClassName = '',
 }) {
   return (
     <ConfigProvider
@@ -49,7 +50,7 @@ export default function GroupDetailsFields({
         />
         <FieldError id={`${idPrefix}-name-error`} messages={fieldErrors.name} />
       </div>
-      <div className="mb-3 pb-3 border-bottom">
+      <div className={descriptionClassName}>
         <label htmlFor={`${idPrefix}-description`} className="d-block mb-1">
           Description
         </label>

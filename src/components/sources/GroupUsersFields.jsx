@@ -172,7 +172,9 @@ export default function GroupUsersFields({
           ))}
         </ul>
       ) : (
-        <p className="text-muted mt-2 mb-0">No users added yet.</p>
+        <div className="list-unstyled mt-2 mb-0">
+          <p className="text-muted py-2 mb-0">No users added yet.</p>
+        </div>
       )}
     </div>
   );

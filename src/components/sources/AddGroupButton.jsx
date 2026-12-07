@@ -112,6 +112,7 @@ export default function AddGroupButton({ permissionDescriptions, dataSource }) {
         <form id="create-group-form" onSubmit={handleSubmit} noValidate>
           <GroupDetailsFields
             idPrefix="new-group"
+            descriptionClassName="mb-3 pb-3 border-bottom"
             name={name}
             description={description}
             disabled={saving}
