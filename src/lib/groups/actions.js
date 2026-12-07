@@ -2,12 +2,14 @@
 
 import {
   createGroup as createGroupInDatabase,
+  deleteGroup as deleteGroupInDatabase,
   updateGroupDetails as updateGroupDetailsInDatabase,
   updateGroupPermissions as updateGroupPermissionsInDatabase,
   updateGroupUsers as updateGroupUsersInDatabase,
 } from '@/lib/database/groups';
 import {
   createGroupSchema,
+  deleteGroupSchema,
   formatGroupValidationErrors,
   updateGroupDetailsSchema,
   updateGroupPermissionsSchema,
@@ -16,6 +18,48 @@ import {
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
 import log from 'xac-loglevel';
+
+/**
+ * Validate and delete an unprotected source group.
+ *
+ * @param {unknown} input - Group identifier and source.
+ * @returns {Promise<{success: true} | {success: false, error?: string}>}
+ */
+export async function deleteGroup(input) {
+  const parsed = deleteGroupSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, ...formatGroupValidationErrors(parsed.error) };
+  }
+
+  try {
+    const authorized = await hasCurrentUserPermission(parsed.data.source, [
+      PERMISSION.SUPER_ADMIN,
+      PERMISSION.SOURCE_ADMIN,
+    ]);
+    if (!authorized) {
+      log.warn('Unauthorized attempt to delete a source group');
+      return {
+        success: false,
+        error: 'You are not authorized to delete groups.',
+      };
+    }
+
+    const deleted = await deleteGroupInDatabase(parsed.data);
+    if (!deleted) {
+      return {
+        success: false,
+        error: 'The group was not found or cannot be deleted.',
+      };
+    }
+    return { success: true };
+  } catch (error) {
+    log.error('Failed to delete group:', error);
+    return {
+      success: false,
+      error: 'Unable to delete the group. Please try again.',
+    };
+  }
+}
 
 /**
  * Validate and create a source group, its grants, and its memberships.

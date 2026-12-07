@@ -7,6 +7,59 @@ import { randomUUID } from 'crypto';
 import 'server-only';
 
 /**
+ * Delete an unprotected group belonging to a source.
+ *
+ * @param {{uuid: string, source: string}} group
+ * @returns {Promise<boolean>} Whether an editable group was deleted.
+ */
+export async function deleteGroup(group) {
+  const connection = await getDatabasePool().getConnection();
+  try {
+    await connection.beginTransaction();
+    try {
+      const [groups] = await connection.query(
+        'SELECT uuid FROM `groups` WHERE uuid = ? AND source = ? FOR UPDATE',
+        [group.uuid, group.source],
+      );
+      if (!groups.length) {
+        await connection.rollback();
+        return false;
+      }
+
+      const [grants] = await connection.query(
+        'SELECT permission_key FROM group_grants WHERE group_uuid = ? FOR UPDATE',
+        [group.uuid],
+      );
+      const protectedPermissions = [
+        PERMISSION.SOURCE_ADMIN,
+        PERMISSION.SUPER_ADMIN,
+        PERMISSION.READ,
+      ];
+      if (
+        grants.some((grant) =>
+          protectedPermissions.includes(grant.permission_key),
+        )
+      ) {
+        await connection.rollback();
+        return false;
+      }
+
+      await connection.query(
+        'DELETE FROM `groups` WHERE uuid = ? AND source = ?',
+        [group.uuid, group.source],
+      );
+      await connection.commit();
+      return true;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    }
+  } finally {
+    connection.release();
+  }
+}
+
+/**
  * Create a group and its grants and memberships atomically.
  *
  * @param {{source: string, name: string, description: string, permissions: string[], users: string[]}} group

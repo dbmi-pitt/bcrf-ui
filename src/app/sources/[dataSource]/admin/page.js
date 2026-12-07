@@ -2,6 +2,7 @@ import Unauthorized from '@/app/unauthorized';
 import BasicLayout from '@/components/layout/BasicLayout';
 import SourceNavbar from '@/components/SourceNavbar';
 import AddGroupButton from '@/components/sources/AddGroupButton';
+import DeleteGroupButton from '@/components/sources/DeleteGroupButton';
 import EditGroupButton from '@/components/sources/EditGroupButton';
 import EditGroupPermissionsButton from '@/components/sources/EditGroupPermissionsButton';
 import ManageGroupUsersButton from '@/components/sources/ManageGroupUsersButton';
@@ -67,20 +68,26 @@ export default async function Page({ params }) {
               isSourceAdminGroup(group) ? (
                 <Tag className="me-0">Admin</Tag>
               ) : (
-                <EditGroupButton
-                  group={{
-                    uuid: group.uuid,
-                    name: group.name,
-                    description: group.description,
-                  }}
+                <DeleteGroupButton
+                  group={{ uuid: group.uuid, name: group.name }}
                   dataSource={dataSource}
                 />
               )
             }
           >
-            {group.description && (
-              <div className="d-flex align-items-center pt-0 pb-3 border-bottom">
-                <p className="mb-0">{group.description}</p>
+            {(group.description || !isSourceAdminGroup(group)) && (
+              <div className="d-flex align-items-center gap-3 pt-0 pb-3 border-bottom">
+                <p className="mb-0 flex-grow-1">{group.description}</p>
+                {!isSourceAdminGroup(group) && (
+                  <EditGroupButton
+                    group={{
+                      uuid: group.uuid,
+                      name: group.name,
+                      description: group.description,
+                    }}
+                    dataSource={dataSource}
+                  />
+                )}
               </div>
             )}
 
