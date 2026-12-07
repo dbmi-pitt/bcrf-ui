@@ -4,13 +4,13 @@ import SourceNavbar from '@/components/SourceNavbar';
 import AddGroupButton from '@/components/sources/AddGroupButton';
 import EditGroupButton from '@/components/sources/EditGroupButton';
 import EditGroupPermissionsButton from '@/components/sources/EditGroupPermissionsButton';
+import ManageGroupUsersButton from '@/components/sources/ManageGroupUsersButton';
 import { getGroupsForSource } from '@/lib/database/groups';
 import { getGroupPermissionDescriptions } from '@/lib/database/permissions';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
 import { getSummaryDataSource } from '@/lib/sources/services';
 import { Card, Tag } from 'antd';
-import { Users } from 'lucide-react';
 
 function isSourceAdminGroup(group) {
   return group.permissions.some(
@@ -121,13 +121,14 @@ export default async function Page({ params }) {
                   </Tag>
                 ))}
               </div>
-              <span
-                className="c-btn c-btn--text d-inline-flex align-items-center justify-content-end gap-2 flex-shrink-0"
-                style={{ width: '7rem', cursor: 'pointer' }}
-              >
-                <Users aria-hidden="true" size={16} />
-                Manage
-              </span>
+              <ManageGroupUsersButton
+                group={{
+                  uuid: group.uuid,
+                  name: group.name,
+                  users: group.users,
+                }}
+                dataSource={dataSource}
+              />
             </div>
           </Card>
         ))

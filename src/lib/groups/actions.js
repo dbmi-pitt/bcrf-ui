@@ -4,12 +4,14 @@ import {
   createGroup as createGroupInDatabase,
   updateGroupDetails as updateGroupDetailsInDatabase,
   updateGroupPermissions as updateGroupPermissionsInDatabase,
+  updateGroupUsers as updateGroupUsersInDatabase,
 } from '@/lib/database/groups';
 import {
   createGroupSchema,
   formatGroupValidationErrors,
   updateGroupDetailsSchema,
   updateGroupPermissionsSchema,
+  updateGroupUsersSchema,
 } from '@/lib/groups/schema';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
@@ -131,6 +133,48 @@ export async function updateGroupPermissions(input) {
     return {
       success: false,
       error: 'Unable to update permissions. Please try again.',
+    };
+  }
+}
+
+/**
+ * Validate and update the members of a source group.
+ *
+ * @param {unknown} input - Group members submitted by the administrator.
+ * @returns {Promise<{success: true} | {success: false, error?: string, fieldErrors?: Record<string, string[]>}>}
+ */
+export async function updateGroupUsers(input) {
+  const parsed = updateGroupUsersSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, ...formatGroupValidationErrors(parsed.error) };
+  }
+
+  try {
+    const authorized = await hasCurrentUserPermission(parsed.data.source, [
+      PERMISSION.SUPER_ADMIN,
+      PERMISSION.SOURCE_ADMIN,
+    ]);
+    if (!authorized) {
+      log.warn('Unauthorized attempt to update group members');
+      return {
+        success: false,
+        error: 'You are not authorized to edit group members.',
+      };
+    }
+
+    const updated = await updateGroupUsersInDatabase(parsed.data);
+    if (!updated) {
+      return {
+        success: false,
+        error: 'The group was not found or its users cannot be edited.',
+      };
+    }
+    return { success: true };
+  } catch (error) {
+    log.error('Failed to update group members:', error);
+    return {
+      success: false,
+      error: 'Unable to update users. Please try again.',
     };
   }
 }
