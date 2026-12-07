@@ -5,6 +5,7 @@ import { Modal, Spin } from 'antd';
 import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import UserSearchSelect from './UserSearchSelect';
+import UserSummary from './UserSummary';
 
 export default function UserGroupsButton({ dataSource }) {
   const [open, setOpen] = useState(false);
@@ -94,11 +95,9 @@ export default function UserGroupsButton({ dataSource }) {
             />
             {user && (
               <div className="mt-3" aria-live="polite">
-                <p className="mb-2">
-                  {[user.name, user.email, user.organization]
-                    .filter(Boolean)
-                    .join(' - ')}
-                </p>
+                <div className="mb-3 pb-3 border-bottom">
+                  <UserSummary user={user} />
+                </div>
                 {loading ? (
                   <div role="status">
                     <Spin /> Loading groups...

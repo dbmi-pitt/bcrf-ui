@@ -6,6 +6,7 @@ import { LoadingOutlined } from '@ant-design/icons';
 import { ConfigProvider, Select, Spin } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import styles from './AddGroupButton.module.css';
+import UserSummary from './UserSummary';
 
 export default function UserSearchSelect({
   id,
@@ -103,6 +104,8 @@ export default function UserSearchSelect({
               .join(' ') || undefined
           }
           options={userOptions}
+          virtual={false}
+          optionRender={({ data }) => <UserSummary user={data.user} />}
           loading={searching}
           suffixIcon={
             searching ? (

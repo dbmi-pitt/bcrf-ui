@@ -3,6 +3,7 @@
 import { X } from 'lucide-react';
 import { FieldError } from './GroupDetailsFields';
 import UserSearchSelect from './UserSearchSelect';
+import UserSummary from './UserSummary';
 
 export default function GroupUsersFields({
   idPrefix,
@@ -44,11 +45,7 @@ export default function GroupUsersFields({
               key={user.email}
               className="d-flex align-items-center justify-content-between gap-2 py-2"
             >
-              <span>
-                {[user.name, user.email, user.organization]
-                  .filter(Boolean)
-                  .join(' - ')}
-              </span>
+              <UserSummary user={user} />
               <button
                 type="button"
                 className="c-btn c-btn--text d-inline-flex align-items-center flex-shrink-0"

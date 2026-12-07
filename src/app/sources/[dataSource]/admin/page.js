@@ -12,7 +12,7 @@ import { getGroupPermissionDescriptions } from '@/lib/database/permissions';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
 import { getSummaryDataSource } from '@/lib/sources/services';
-import { Card, Tag } from 'antd';
+import { Card, Tag, Tooltip } from 'antd';
 
 function isSourceAdminGroup(group) {
   return group.permissions.some(
@@ -132,9 +132,21 @@ export default async function Page({ params }) {
               <div className="d-flex flex-wrap gap-2 flex-grow-1">
                 {group.users.length > 0 ? (
                   group.users.map((user) => (
-                    <Tag className="mb-0" key={user.email}>
-                      {user.name || user.email}
-                    </Tag>
+                    <Tooltip
+                      key={user.email}
+                      trigger={['hover', 'focus', 'click']}
+                      title={
+                        <div className="text-break">
+                          {user.name && <div>{user.name}</div>}
+                          <div>{user.email}</div>
+                          {user.organization && <div>{user.organization}</div>}
+                        </div>
+                      }
+                    >
+                      <Tag className="mb-0" tabIndex={0}>
+                        {user.name || user.email}
+                      </Tag>
+                    </Tooltip>
                   ))
                 ) : (
                   <span className="text-muted">No users added yet.</span>
