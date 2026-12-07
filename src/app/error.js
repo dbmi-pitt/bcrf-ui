@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import BasicLayout from '@/components/layout/BasicLayout';
 import { Button, Result } from 'antd';
 import { useRouter } from 'next/navigation';
-import BasicLayout from '../components/layout/BasicLayout';
+import { useEffect } from 'react';
 
 export default function Error({ error, reset }) {
   const router = useRouter();
