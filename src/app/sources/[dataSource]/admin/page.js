@@ -2,6 +2,7 @@ import Unauthorized from '@/app/unauthorized';
 import BasicLayout from '@/components/layout/BasicLayout';
 import SourceNavbar from '@/components/SourceNavbar';
 import AddGroupButton from '@/components/sources/AddGroupButton';
+import EditGroupButton from '@/components/sources/EditGroupButton';
 import { getGroupsForSource } from '@/lib/database/groups';
 import { getGroupPermissionDescriptions } from '@/lib/database/permissions';
 import { PERMISSION } from '@/lib/permission/constants';
@@ -65,13 +66,14 @@ export default async function Page({ params }) {
               isSourceAdminGroup(group) ? (
                 <Tag className="me-0">Admin</Tag>
               ) : (
-                <span
-                  className="c-btn c-btn--text d-inline-flex align-items-center justify-content-end gap-2 flex-shrink-0"
-                  style={{ width: '7rem', cursor: 'pointer' }}
-                >
-                  <Pencil aria-hidden="true" size={16} />
-                  Edit
-                </span>
+                <EditGroupButton
+                  group={{
+                    uuid: group.uuid,
+                    name: group.name,
+                    description: group.description,
+                  }}
+                  dataSource={dataSource}
+                />
               )
             }
           >

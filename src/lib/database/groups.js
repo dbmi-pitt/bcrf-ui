@@ -42,6 +42,34 @@ export async function createGroup(group) {
 }
 
 /**
+ * Update the details of an editable group belonging to a source.
+ *
+ * @param {{uuid: string, source: string, name: string, description: string}} group
+ * @returns {Promise<boolean>} Whether an editable group was found.
+ */
+export async function updateGroupDetails(group) {
+  const [result] = await getDatabasePool().query(
+    `UPDATE \`groups\` g
+     SET g.name = ?, g.description = ?
+     WHERE g.uuid = ? AND g.source = ?
+       AND NOT EXISTS (
+         SELECT 1 FROM group_grants gg
+         WHERE gg.group_uuid = g.uuid AND gg.permission_key IN (?, ?, ?)
+       )`,
+    [
+      group.name,
+      group.description || null,
+      group.uuid,
+      group.source,
+      PERMISSION.SOURCE_ADMIN,
+      PERMISSION.SUPER_ADMIN,
+      PERMISSION.READ,
+    ],
+  );
+  return result.affectedRows > 0;
+}
+
+/**
  * Get groups and their permissions and members for a source, excluding global
  * read and super-admin groups.
  *

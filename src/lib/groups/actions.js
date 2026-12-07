@@ -1,9 +1,13 @@
 'use server';
 
-import { createGroup as createGroupInDatabase } from '@/lib/database/groups';
+import {
+  createGroup as createGroupInDatabase,
+  updateGroupDetails as updateGroupDetailsInDatabase,
+} from '@/lib/database/groups';
 import {
   createGroupSchema,
   formatGroupValidationErrors,
+  updateGroupDetailsSchema,
 } from '@/lib/groups/schema';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
@@ -28,13 +32,61 @@ export async function createGroup(input) {
     ]);
     if (!authorized) {
       log.warn('Unauthorized attempt to create a source group');
-      return { success: false, error: 'You are not authorized to create groups.' };
+      return {
+        success: false,
+        error: 'You are not authorized to create groups.',
+      };
     }
 
     await createGroupInDatabase(parsed.data);
     return { success: true };
   } catch (error) {
     log.error('Failed to create group:', error);
-    return { success: false, error: 'Unable to create the group. Please try again.' };
+    return {
+      success: false,
+      error: 'Unable to create the group. Please try again.',
+    };
+  }
+}
+
+/**
+ * Validate and update the name and description of an editable source group.
+ *
+ * @param {unknown} input - Group details submitted by the administrator.
+ * @returns {Promise<{success: true} | {success: false, error?: string, fieldErrors?: Record<string, string[]>}>}
+ */
+export async function updateGroupDetails(input) {
+  const parsed = updateGroupDetailsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, ...formatGroupValidationErrors(parsed.error) };
+  }
+
+  try {
+    const authorized = await hasCurrentUserPermission(parsed.data.source, [
+      PERMISSION.SUPER_ADMIN,
+      PERMISSION.SOURCE_ADMIN,
+    ]);
+    if (!authorized) {
+      log.warn('Unauthorized attempt to update a source group');
+      return {
+        success: false,
+        error: 'You are not authorized to edit groups.',
+      };
+    }
+
+    const updated = await updateGroupDetailsInDatabase(parsed.data);
+    if (!updated) {
+      return {
+        success: false,
+        error: 'The group was not found or cannot be edited.',
+      };
+    }
+    return { success: true };
+  } catch (error) {
+    log.error('Failed to update group:', error);
+    return {
+      success: false,
+      error: 'Unable to update the group. Please try again.',
+    };
   }
 }

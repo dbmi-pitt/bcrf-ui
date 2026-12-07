@@ -8,7 +8,6 @@ import { LoadingOutlined } from '@ant-design/icons';
 import {
   Checkbox,
   ConfigProvider,
-  Input,
   message,
   Modal,
   Select,
@@ -19,15 +18,7 @@ import { CircleHelp, Plus, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import styles from './AddGroupButton.module.css';
-
-function FieldError({ id, messages }) {
-  if (!messages?.length) return null;
-  return (
-    <p id={id} className="text-danger mt-1 mb-0" role="alert">
-      {messages.join(' ')}
-    </p>
-  );
-}
+import GroupDetailsFields, { FieldError } from './GroupDetailsFields';
 
 export default function AddGroupButton({ permissionDescriptions, dataSource }) {
   const router = useRouter();
@@ -183,69 +174,21 @@ export default function AddGroupButton({ permissionDescriptions, dataSource }) {
         }
       >
         <form id="create-group-form" onSubmit={handleSubmit} noValidate>
-          <ConfigProvider
-            theme={{
-              components: {
-                Input: {
-                  hoverBorderColor: THEME.colors.navy,
-                  activeBorderColor: THEME.colors.navy,
-                },
-              },
+          <GroupDetailsFields
+            idPrefix="new-group"
+            name={name}
+            description={description}
+            disabled={saving}
+            fieldErrors={fieldErrors}
+            onNameChange={(value) => {
+              setName(value);
+              clearFieldError('name');
             }}
-          >
-            <div className="mb-3 pb-3 border-bottom">
-              <label htmlFor="new-group-name" className="d-block mb-1">
-                Name
-              </label>
-              <Input
-                id="new-group-name"
-                maxLength={255}
-                required
-                disabled={saving}
-                value={name}
-                status={fieldErrors.name ? 'error' : undefined}
-                aria-invalid={Boolean(fieldErrors.name)}
-                aria-describedby={
-                  fieldErrors.name ? 'new-group-name-error' : undefined
-                }
-                onChange={(event) => {
-                  setName(event.target.value);
-                  clearFieldError('name');
-                }}
-              />
-              <FieldError
-                id="new-group-name-error"
-                messages={fieldErrors.name}
-              />
-            </div>
-            <div className="mb-3 pb-3 border-bottom">
-              <label htmlFor="new-group-description" className="d-block mb-1">
-                Description
-              </label>
-              <Input.TextArea
-                id="new-group-description"
-                maxLength={2048}
-                rows={4}
-                disabled={saving}
-                value={description}
-                status={fieldErrors.description ? 'error' : undefined}
-                aria-invalid={Boolean(fieldErrors.description)}
-                aria-describedby={
-                  fieldErrors.description
-                    ? 'new-group-description-error'
-                    : undefined
-                }
-                onChange={(event) => {
-                  setDescription(event.target.value);
-                  clearFieldError('description');
-                }}
-              />
-              <FieldError
-                id="new-group-description-error"
-                messages={fieldErrors.description}
-              />
-            </div>
-          </ConfigProvider>
+            onDescriptionChange={(value) => {
+              setDescription(value);
+              clearFieldError('description');
+            }}
+          />
           <fieldset
             className="pb-3 border-bottom"
             aria-describedby={

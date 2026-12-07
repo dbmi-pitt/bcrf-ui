@@ -25,11 +25,16 @@ export const createGroupSchema = z
   })
   .strict();
 
+export const updateGroupDetailsSchema = createGroupSchema
+  .pick({ source: true, name: true, description: true })
+  .extend({ uuid: z.uuid('Invalid group identifier.') })
+  .strict();
+
 export function formatGroupValidationErrors(error) {
   const { fieldErrors, formErrors } = z.flattenError(error);
-  const { source, ...formFieldErrors } = fieldErrors;
+  const { source, uuid, ...formFieldErrors } = fieldErrors;
   return {
     fieldErrors: formFieldErrors,
-    error: [...formErrors, ...(source || [])].join(' '),
+    error: [...formErrors, ...(source || []), ...(uuid || [])].join(' '),
   };
 }
