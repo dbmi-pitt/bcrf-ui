@@ -5,6 +5,7 @@ import AddGroupButton from '@/components/sources/AddGroupButton';
 import DeleteGroupButton from '@/components/sources/DeleteGroupButton';
 import EditGroupButton from '@/components/sources/EditGroupButton';
 import EditGroupPermissionsButton from '@/components/sources/EditGroupPermissionsButton';
+import GroupUserTag from '@/components/sources/GroupUserTag';
 import ManageGroupUsersButton from '@/components/sources/ManageGroupUsersButton';
 import UserGroupsButton from '@/components/sources/UserGroupsButton';
 import { getGroupsForSource } from '@/lib/database/groups';
@@ -12,7 +13,8 @@ import { getGroupPermissionDescriptions } from '@/lib/database/permissions';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
 import { getSummaryDataSource } from '@/lib/sources/services';
-import { Card, Tag, Tooltip } from 'antd';
+import { Card, Tag } from 'antd';
+import { notFound } from 'next/navigation';
 
 function isSourceAdminGroup(group) {
   return group.permissions.some(
@@ -36,10 +38,15 @@ export default async function Page({ params }) {
     return <Unauthorized />;
   }
 
-  const [sourceGroups, permissionDescriptions] = await Promise.all([
+  const [sourceGroups, permissionDescriptions, source] = await Promise.all([
     getGroupsForSource(dataSource),
     getGroupPermissionDescriptions(),
+    getSummaryDataSource(dataSource),
   ]);
+  if (!source) {
+    notFound();
+  }
+
   const groups = sourceGroups.sort(
     (a, b) => Number(isSourceAdminGroup(b)) - Number(isSourceAdminGroup(a)),
   );
@@ -53,7 +60,11 @@ export default async function Page({ params }) {
           Groups and permissions
         </h1>
         <div className="d-flex flex-wrap gap-2">
-          <UserGroupsButton key={dataSource} dataSource={dataSource} />
+          <UserGroupsButton
+            key={dataSource}
+            dataSource={dataSource}
+            sourceName={source.name}
+          />
           <AddGroupButton
             permissionDescriptions={permissionDescriptions}
             dataSource={dataSource}
@@ -132,21 +143,7 @@ export default async function Page({ params }) {
               <div className="d-flex flex-wrap gap-2 flex-grow-1">
                 {group.users.length > 0 ? (
                   group.users.map((user) => (
-                    <Tooltip
-                      key={user.email}
-                      trigger={['hover', 'focus', 'click']}
-                      title={
-                        <div className="text-break">
-                          {user.name && <div>{user.name}</div>}
-                          <div>{user.email}</div>
-                          {user.organization && <div>{user.organization}</div>}
-                        </div>
-                      }
-                    >
-                      <Tag className="mb-0" tabIndex={0}>
-                        {user.name || user.email}
-                      </Tag>
-                    </Tooltip>
+                    <GroupUserTag key={user.email} user={user} />
                   ))
                 ) : (
                   <span className="text-muted">No users added yet.</span>

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import UserSearchSelect from './UserSearchSelect';
 import UserSummary from './UserSummary';
 
-export default function UserGroupsButton({ dataSource }) {
+export default function UserGroupsButton({ dataSource, sourceName }) {
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState(null);
   const [groups, setGroups] = useState([]);
@@ -85,6 +85,9 @@ export default function UserGroupsButton({ dataSource }) {
       >
         {open && (
           <>
+            <p className="text-muted">
+              Only groups belonging to <strong>{sourceName}</strong> are shown.
+            </p>
             <label htmlFor="user-groups-search" className="d-block mb-1">
               User
             </label>
@@ -109,17 +112,23 @@ export default function UserGroupsButton({ dataSource }) {
                 ) : groups.length ? (
                   <>
                     <p className="mb-1">
-                      This user belongs to the following groups:
+                      This user belongs to the following groups in{' '}
+                      <strong>{sourceName}</strong>:
                     </p>
-                    <ul className="mb-0">
-                      {groups.map((group) => (
-                        <li key={group.uuid}>{group.name}</li>
+                    <ul className="list-unstyled mb-0">
+                      {groups.map((group, index) => (
+                        <li
+                          key={group.uuid}
+                          className={`py-2${index < groups.length - 1 ? ' border-bottom' : ''}`}
+                        >
+                          {group.name}
+                        </li>
                       ))}
                     </ul>
                   </>
                 ) : (
                   <p className="text-muted mb-0">
-                    This user doesn&apos;t belong to any groups.
+                    This user doesn&apos;t belong to any groups in this source.
                   </p>
                 )}
               </div>
