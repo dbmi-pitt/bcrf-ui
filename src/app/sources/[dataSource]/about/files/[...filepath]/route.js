@@ -8,9 +8,9 @@ import log from 'xac-loglevel';
 
 /**
  * @param {Request} req
- * @param {{ params: { sourceId: string, filepath: string[] } }} context
+ * @param {{ params: { dataSource: string, filepath: string[] } }} context
  */
-export async function GET(req, { params }) {
+export async function GET(_req, { params }) {
   const { dataSource, filepath } = await params;
   const source = await getSource(dataSource, ['source']);
   if (!source) {
@@ -27,7 +27,7 @@ export async function GET(req, { params }) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
-  const record = await getFileByPath(dataSource, virtualPath.toLowerCase());
+  const record = await getFileByPath(source.source, virtualPath.toLowerCase());
   if (!record) {
     log.debug('!record');
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -35,7 +35,7 @@ export async function GET(req, { params }) {
 
   if (!record.public) {
     log.debug('!record.is_public');
-    const usp = await getUserSourcePerms(req);
+    const usp = await getUserSourcePerms(source.source);
     if (!usp || !userCanView(usp, record)) {
       // 404 rather than 403 to avoid confirming the existence of private
       // files to unauthorized viewers.
