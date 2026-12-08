@@ -1,7 +1,20 @@
 import GlobusDataSetEmail from '@/components/email/GlobusDataSetEmail';
 import { getCurrentUser } from '@/lib/auth/services';
 import { hasCurrentUserGlobalReadPermission } from '@/lib/permission/actions';
+import { getSummaryDataSource } from '@/lib/sources/services';
+import { getUserByEmail } from '@/lib/users/services';
 import { Resend } from 'resend';
+import { z } from 'zod';
+
+const ACCESS_REQUEST_SENDER = 'help@bcrfglobaldatahub.org';
+const ACCESS_REQUEST_RECIPIENT = 'BCRFGDH@pitt.edu';
+const ACCESS_REQUEST_SUBJECT = 'Request Globus Data Sets Access';
+
+const emailRequestSchema = z
+  .object({
+    sourceId: z.string().trim().min(1).max(64),
+  })
+  .strict();
 
 let resend;
 
@@ -11,19 +24,13 @@ function getResend() {
   }
 
   const apiKey = process.env.RESEND_API_KEY;
-
   if (!apiKey) {
     throw new Error('RESEND_API_KEY environment variable is not set');
   }
 
   resend = new Resend(apiKey);
-
   return resend;
 }
-
-const templates = {
-  globusDataSet: GlobusDataSetEmail,
-};
 
 export async function POST(req) {
   try {
@@ -39,21 +46,39 @@ export async function POST(req) {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { template, to, subject, templateProps = {} } = await req.json();
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
 
-    const EmailTemplate = templates[template];
-    if (!EmailTemplate) {
+    const parsedBody = emailRequestSchema.safeParse(body);
+    if (!parsedBody.success) {
+      return Response.json({ error: 'Invalid request body' }, { status: 400 });
+    }
+
+    const [source, userProfile] = await Promise.all([
+      getSummaryDataSource(parsedBody.data.sourceId),
+      getUserByEmail(user.username),
+    ]);
+
+    if (!source) {
+      return Response.json({ error: 'Data source not found' }, { status: 404 });
+    }
+
+    if (!userProfile) {
       return Response.json(
-        { error: `Unknown template: ${template}` },
-        { status: 400 },
+        { error: 'User profile not found' },
+        { status: 403 },
       );
     }
 
     const { data, error } = await getResend().emails.send({
-      from: 'help@bcrfglobaldatahub.org',
-      to,
-      subject,
-      react: <EmailTemplate {...templateProps} />,
+      from: ACCESS_REQUEST_SENDER,
+      to: ACCESS_REQUEST_RECIPIENT,
+      subject: ACCESS_REQUEST_SUBJECT,
+      react: <GlobusDataSetEmail sourceName={source.name} user={userProfile} />,
     });
 
     if (error) {

@@ -6,8 +6,7 @@ import log from 'xac-loglevel';
 export default function TermsOfUse({
   termsText,
   authorizedToViewData,
-  summaryDataSourceName,
-  user,
+  sourceId,
 }) {
   const [messageApi, holder] = message.useMessage();
 
@@ -18,16 +17,11 @@ export default function TermsOfUse({
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        template: 'globusDataSet',
-        to: 'BCRFGDH@pitt.edu',
-        subject: 'Request Globus Data Sets Access',
-        templateProps: {
-          sourceName: summaryDataSourceName,
-          user: user,
-        },
+        sourceId,
       }),
     });
   };
+
   const confirm = async (e) => {
     log.debug(e);
 
@@ -43,7 +37,7 @@ export default function TermsOfUse({
         );
       }
     } catch (err) {
-      console.error(err);
+      log.error(err);
       messageApi.error('Failed to send request');
     }
   };
@@ -51,6 +45,7 @@ export default function TermsOfUse({
   const cancel = (e) => {
     log.debug(e);
   };
+
   return (
     <div key="terms-of-use" className="card bg--warning px-4 pt-3 mb-2">
       <h1 className="fs-4">Terms of Use</h1>
@@ -76,12 +71,12 @@ export default function TermsOfUse({
             okText="Yes"
             cancelText="No"
           >
-            <buton
+            <button
               className="c-btn c-btn--secondary rounded-0 text-white d-block mb-2"
               style={{ alignSelf: 'flex-start', cursor: 'pointer' }}
             >
               Request Access
-            </buton>
+            </button>
           </Popconfirm>
         </>
       )}

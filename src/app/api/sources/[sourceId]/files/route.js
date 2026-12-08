@@ -28,9 +28,16 @@ const ALLOWED_TYPES = new Set([
  */
 export async function POST(req, { params }) {
   const { sourceId } = await params;
-  const usp = await getUserSourcePerms(sourceId);
 
-  if (!usp || !userCanUploadTo(usp)) {
+  const usp = await getUserSourcePerms(sourceId);
+  if (!usp) {
+    return NextResponse.json(
+      { error: 'Authentication required' },
+      { status: 401 },
+    );
+  }
+
+  if (!userCanUploadTo(usp)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -136,7 +143,15 @@ function toPickerShape(sourceId, record) {
 export async function GET(req, { params }) {
   const { sourceId } = await params;
   const usp = await getUserSourcePerms(sourceId);
-  if (!usp || !userCanUploadTo(usp)) {
+
+  if (!usp) {
+    return NextResponse.json(
+      { error: 'Authentication required' },
+      { status: 401 },
+    );
+  }
+
+  if (!userCanUploadTo(usp)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 

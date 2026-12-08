@@ -15,6 +15,10 @@ export default async function SourceNavbar(param) {
     dataSource,
     PERMISSION.GLOBUS_READ,
   );
+  const authorizedToAdmin = await hasCurrentUserPermission(dataSource, [
+    PERMISSION.SUPER_ADMIN,
+    PERMISSION.SOURCE_ADMIN,
+  ]);
   const sds = await getSummaryDataSource(dataSource);
 
   const links = [
@@ -27,6 +31,12 @@ export default async function SourceNavbar(param) {
   }
   if (authorizedToViewData) {
     links.push({ label: 'Data Sets', path: `/sources/${dataSource}/data` });
+  }
+  if (authorizedToAdmin) {
+    links.push({
+      label: 'Administration',
+      path: `/sources/${dataSource}/admin`,
+    });
   }
   return <Navbar links={links} dataSource={sds.name} />;
 }

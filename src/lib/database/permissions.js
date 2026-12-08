@@ -1,6 +1,31 @@
 import { getDatabasePool } from '@/lib/database/index';
-import { GLOBAL_SOURCE, PERMISSION } from '@/lib/permission/constants';
+import {
+  GLOBAL_SOURCE,
+  GROUP_PERMISSION_OPTIONS,
+  PERMISSION,
+} from '@/lib/permission/constants';
 import 'server-only';
+
+/**
+ * Get descriptions for permissions that can be assigned to source groups.
+ *
+ * @returns {Promise<Record<string, string>>}
+ */
+export async function getGroupPermissionDescriptions() {
+  const keys = GROUP_PERMISSION_OPTIONS.map((option) => option.key);
+  const [rows] = await getDatabasePool().query(
+    'SELECT permission_key, description FROM permissions WHERE permission_key IN (?)',
+    [keys],
+  );
+  const descriptions = Object.fromEntries(
+    rows.map((row) => [row.permission_key, row.description]),
+  );
+  const missing = keys.filter((key) => !descriptions[key]);
+  if (missing.length) {
+    throw new Error(`Missing permission descriptions: ${missing.join(', ')}`);
+  }
+  return descriptions;
+}
 
 /**
  * Get the set of permission keys a user has for a given source.
@@ -39,7 +64,7 @@ export async function hasGlobalReadPermission(userEmail) {
   const [rows] = await pool.query(
     `SELECT 1
      FROM group_memberships gm
-     JOIN groups g ON g.uuid = gm.group_uuid
+     JOIN \`groups\` g ON g.uuid = gm.group_uuid
      JOIN group_grants gg ON gg.group_uuid = g.uuid
      WHERE gm.user_email = ?
        AND g.source = ?
@@ -65,7 +90,7 @@ export async function hasSuperAdminPermission(userEmail) {
   const [rows] = await pool.query(
     `SELECT 1
      FROM group_memberships gm
-     JOIN groups g ON g.uuid = gm.group_uuid
+     JOIN \`groups\` g ON g.uuid = gm.group_uuid
      JOIN group_grants gg ON gg.group_uuid = g.uuid
      WHERE gm.user_email = ?
        AND g.source = ?

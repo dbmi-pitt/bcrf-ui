@@ -1,0 +1,20 @@
+// Dark blue border for text inputs on hover and while active
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+textarea,
+select,
+.form-control,
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-input-number,
+.ant-picker,
+.ant-select:not(.ant-select-disabled) .ant-select-selector
+  &:hover, &:focus, &:active
+    border-color $col-bcrf-blue !important
+
+.ant-input:focus,
+.ant-input-affix-wrapper-focused,
+.ant-input-number-focused,
+.ant-picker-focused,
+.ant-select-focused:not(.ant-select-disabled) .ant-select-selector
+  border-color $col-bcrf-blue !important
+  box-shadow 0 0 0 2px rgba($col-bcrf-blue, .1) !important

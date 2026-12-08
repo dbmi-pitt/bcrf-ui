@@ -1,0 +1,4 @@
+.userSearch:hover,
+.userSearch:focus-within {
+  border-color: var(--user-search-border) !important;
+}
