@@ -64,7 +64,7 @@ export async function hasGlobalReadPermission(userEmail) {
   const [rows] = await pool.query(
     `SELECT 1
      FROM group_memberships gm
-     JOIN groups g ON g.uuid = gm.group_uuid
+     JOIN \`groups\` g ON g.uuid = gm.group_uuid
      JOIN group_grants gg ON gg.group_uuid = g.uuid
      WHERE gm.user_email = ?
        AND g.source = ?
@@ -90,7 +90,7 @@ export async function hasSuperAdminPermission(userEmail) {
   const [rows] = await pool.query(
     `SELECT 1
      FROM group_memberships gm
-     JOIN groups g ON g.uuid = gm.group_uuid
+     JOIN \`groups\` g ON g.uuid = gm.group_uuid
      JOIN group_grants gg ON gg.group_uuid = g.uuid
      WHERE gm.user_email = ?
        AND g.source = ?
