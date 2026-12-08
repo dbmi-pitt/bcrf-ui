@@ -7,23 +7,61 @@ import { GLOBAL_SOURCE, PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
 import { sourceMap } from '@/lib/sources/charts';
 import { buildFilterClause } from '@/lib/sources/filter';
+import { chartFiltersSchema, sourceIdSchema } from '@/lib/sources/schema';
 import log from 'xac-loglevel';
 
+/**
+ * Get the chart data for a source, with optional filters applied.
+ *
+ * The caller must have `READ` permission on the source. Each chart is queried
+ * with every active filter except its own, so a chart is never filtered by its
+ * own selection.
+ *
+ * @param {string} sourceId - Source identifier (1-64 characters).
+ * @param {Object.<string, (string|number)[]>} [filters={}] - Selected values
+ *   keyed by chart id. Unknown or non-filterable chart ids and invalid range
+ *   labels are ignored.
+ *   Example: { sex: ['Female'], ageAtDiagnosis: ['40-50'] }
+ *
+ * @returns {Promise<
+ *   | {
+ *       success: true,
+ *       data: Object.<string, Object[]>,
+ *       filters: Object.<string, (string|number)[]>,
+ *       tags: Object.<string, string[]>
+ *     }
+ *   | { success: false, error: string }
+ * >} On success: `data` holds the rows per chart id (an empty array if that
+ *   chart's query failed), `filters` the filters that were applied, and
+ *   `tags` a display label per applied filter.
+ */
 export const getSourceChartData = async (sourceId, filters = {}) => {
-  const authorized = await hasCurrentUserPermission(sourceId, PERMISSION.READ);
+  const parsedSourceId = sourceIdSchema.safeParse(sourceId);
+  if (!parsedSourceId.success) {
+    return { success: false, error: 'Invalid source' };
+  }
+  const source = parsedSourceId.data;
+
+  const authorized = await hasCurrentUserPermission(source, PERMISSION.READ);
   if (!authorized) {
-    log.error(`User does not have Globus read permission for ${sourceId}`);
+    log.error(`User does not have Globus read permission for ${source}`);
     return {
       success: false,
       error: 'User does not have permission to view data',
     };
   }
 
-  const config = sourceMap[sourceId];
+  const parsedFilters = chartFiltersSchema.safeParse(filters);
+  if (!parsedFilters.success) {
+    return { success: false, error: 'Invalid filters' };
+  }
+  filters = parsedFilters.data;
+
+  const config = sourceMap[source];
   if (!config) {
     return {
       success: false,
-      error: `No chart config found for source ${sourceId}`,
+      error: `No chart config found for source ${source}`,
     };
   }
 
@@ -32,7 +70,7 @@ export const getSourceChartData = async (sourceId, filters = {}) => {
   const tags = {};
   for (const [key, value] of Object.entries(filters)) {
     // skip empty filters
-    if (!value || !value.length || !Array.isArray(value)) {
+    if (!value.length) {
       continue;
     }
 
@@ -201,6 +239,34 @@ async function getAllColumns() {
   return allColumnsCache;
 }
 
+/**
+ * Get facet aggregations and the matching sources across all sources.
+ *
+ * The caller must have global read permission. Only sources with at least
+ * one sample matching the filters are returned.
+ *
+ * @param {Object.<string, string[]>} [filters={}] - Selected terms keyed by
+ *   facet column name. Unknown columns and empty values are ignored.
+ *   Example: { 'Sex': ['Female'], 'Sample Type': ['Primary', 'Metastatic'] }
+ *
+ * @returns {Promise<
+ *   | {
+ *       success: true,
+ *       aggregations: Object.<string, { term: string, count: number }[]>,
+ *       sources: {
+ *         source: string,
+ *         name: string,
+ *         description: string,
+ *         totalPatientCount: number,
+ *         totalSampleCount: number,
+ *         patientCount: number,
+ *         sampleCount: number,
+ *         tags: Object.<string, { title: string, values: string[] }>
+ *       }[]
+ *     }
+ *   | { success: false, error: string }
+ * >}
+ */
 export const getAllSummaryDataAggregations = async (filters = {}) => {
   const authorized = await hasCurrentUserGlobalReadPermission();
   if (!authorized) {
