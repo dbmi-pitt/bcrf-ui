@@ -2,13 +2,12 @@
 
 import { updatePuckData } from '@/lib/puck/actions';
 import { Puck } from '@puckeditor/core';
-import { Alert } from 'antd';
-import { useEffect, useState } from 'react';
+import { message } from 'antd';
+import Link from 'next/link';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import log from 'xac-loglevel';
 import { createFileEmbedConfig } from './puck/file-embed/file-embed-config';
-import Link from 'next/link';
 
 // Create Puck component config
 const config = {
@@ -29,7 +28,7 @@ const config = {
           contentEditable: true,
         },
       },
-       defaultProps: {
+      defaultProps: {
         heading: 'your heading',
       },
       render: ({ heading }) => {
@@ -175,74 +174,48 @@ const config = {
 };
 
 const AboutEdit = ({ dataSourceId, data }) => {
-  const [saveStatus, setSaveStatus] = useState(null);
+  const [messageApi, messageContext] = message.useMessage();
 
   const handlePublish = async (publishedData) => {
     log.debug(JSON.stringify(publishedData));
 
-    const result = await updatePuckData(dataSourceId, publishedData);
-
-    if (result.success) {
-      setSaveStatus({ type: 'success', message: 'Saved successfully.' });
-    } else {
-      setSaveStatus({
-        type: 'error',
-        message: result.error || 'Failed to save.',
-      });
+    try {
+      const result = await updatePuckData(dataSourceId, publishedData);
+      if (result.success) {
+        messageApi.success('About page published.');
+      } else {
+        messageApi.error(result.error || 'Failed to publish the About page.');
+      }
+    } catch {
+      messageApi.error('Failed to publish the About page. Please try again.');
     }
   };
-
-  useEffect(() => {
-    if (!saveStatus) return;
-
-    const timer = setTimeout(() => {
-      setSaveStatus(null);
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, [saveStatus]);
 
   const fec = createFileEmbedConfig(dataSourceId);
   config.components['FileChooser'] = fec;
 
   return (
-    <div className='c-puck'>
-      {saveStatus && (
-        <Alert
-          type={saveStatus.type}
-          title={saveStatus.message}
-          showIcon
-          closable
-          onClose={() => setSaveStatus(null)}
-          style={{
-            position: 'absolute',
-            top: 16,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 10000,
-          }}
-        />
-      )}
+    <div className="c-puck">
+      {messageContext}
       <Puck
         height="100%"
         config={config}
         data={data ?? {}}
         onPublish={handlePublish}
         overrides={{
-        headerActions: ({ children }) => (
-          <div className='c-puck__header'>
-            <Link 
-              href={`/sources/${dataSourceId}/about/upload`}
-              className="c-btn c-btn--secondary c-btn--sm"
-            >
-              <i className="bi bi-cloud-arrow-up text-white"></i> &nbsp;
-              <span>Upload Assets</span>
-              
-            </Link>
-            {children} 
-          </div>
-        ),
-      }}
+          headerActions: ({ children }) => (
+            <div className="c-puck__header">
+              <Link
+                href={`/sources/${dataSourceId}/about/upload`}
+                className="c-btn c-btn--secondary c-btn--sm"
+              >
+                <i className="bi bi-cloud-arrow-up text-white"></i> &nbsp;
+                <span>Upload Assets</span>
+              </Link>
+              {children}
+            </div>
+          ),
+        }}
       />
     </div>
   );
