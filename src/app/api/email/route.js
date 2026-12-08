@@ -1,5 +1,7 @@
-import { Resend } from 'resend';
 import GlobusDataSetEmail from '@/components/email/GlobusDataSetEmail';
+import { getCurrentUser } from '@/lib/auth/services';
+import { hasCurrentUserGlobalReadPermission } from '@/lib/permission/actions';
+import { Resend } from 'resend';
 
 let resend;
 
@@ -25,6 +27,18 @@ const templates = {
 
 export async function POST(req) {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return Response.json(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    if (!(await hasCurrentUserGlobalReadPermission())) {
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const { template, to, subject, templateProps = {} } = await req.json();
 
     const EmailTemplate = templates[template];
