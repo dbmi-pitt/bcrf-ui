@@ -9,3 +9,10 @@ export const PERMISSION = Object.freeze({
 });
 
 export const GLOBAL_SOURCE = 'bcrf-global';
+
+export const GROUP_PERMISSION_OPTIONS = [
+  { key: PERMISSION.ABOUT_WRITE, label: 'Edit About page' },
+  { key: PERMISSION.ASSETS_WRITE, label: 'Manage assets' },
+  { key: PERMISSION.GLOBUS_READ, label: 'Read Globus data' },
+  { key: PERMISSION.GLOBUS_WRITE, label: 'Write Globus data' },
+];

@@ -16,6 +16,18 @@
   &--lg
     p2()
     padding .7em 2em
+  &--text
+    padding 0
+    background transparent
+    color $col-bcrf-blue
+    font inherit
+
+    &::after
+      display none
+
+    &:hover, &:focus-visible
+      color $col-bcrf-blue
+      text-decoration underline
   &.rounded-pill
     &::after
       border-radius 2rem

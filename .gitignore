@@ -16,6 +16,8 @@
 # IDE
 .idea/
 .vscode/
+.ignore
+*.lua
 
 # next.js
 /.next/
@@ -27,6 +29,7 @@
 # misc
 .DS_Store
 *.pem
+notes*.md
 
 # debug
 npm-debug.log*
@@ -47,7 +50,6 @@ next-env.d.ts
 
 # Docker copied stuff
 docker/senotype-editor/src
-
 
 # UI react-app
 src/pnpm-lock.yaml

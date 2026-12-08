@@ -39,6 +39,25 @@ export async function getUsers(columns) {
 }
 
 /**
+ * Search users by name, email, or organization.
+ *
+ * @param {string} query - non-empty search text.
+ * @returns {Promise<Object[]>}
+ */
+export async function searchUsers(query) {
+  const pattern = `%${query.replace(/[=%_]/g, '=$&')}%`;
+  const [rows] = await getDatabasePool().query(
+    `SELECT name, email, organization FROM users
+     WHERE name LIKE ? ESCAPE '='
+        OR email LIKE ? ESCAPE '='
+        OR organization LIKE ? ESCAPE '='
+     ORDER BY name, email`,
+    [pattern, pattern, pattern],
+  );
+  return rows;
+}
+
+/**
  * Get a single user by their email.
  *
  * @param {string} email - the email of the user.
