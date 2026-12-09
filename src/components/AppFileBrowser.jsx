@@ -1,16 +1,17 @@
 'use client';
-import React, { useState, useMemo } from 'react';
-import { ConfigProvider, Tree, Typography } from 'antd';
+
+import { formatSize } from '@/lib/general';
 import {
+  FileImageOutlined,
+  FileOutlined,
+  FilePdfOutlined,
   FolderOpenOutlined,
   FolderOutlined,
-  FileOutlined,
-  FileImageOutlined,
-  FilePdfOutlined,
   InboxOutlined,
 } from '@ant-design/icons';
+import { ConfigProvider, Tree, Typography } from 'antd';
 import Link from 'next/link';
-import { formatSize } from '@/lib/general';
+import { useMemo, useState } from 'react';
 import log from 'xac-loglevel';
 import AppSpinner from './AppSpinner';
 import ClipboardCopy from './ClipboardCopy';
@@ -35,9 +36,11 @@ const AppFileBrowser = ({ dataSourceId, files }) => {
         if (result.ok) {
           setFileUrl(url);
         } else {
-          setError(
-            { statusText: result.statusText, status: result.status, file: selectedKeys[0] }
-          );
+          setError({
+            statusText: result.statusText,
+            status: result.status,
+            file: selectedKeys[0],
+          });
         }
         setIsBusy(false);
       })
@@ -103,7 +106,8 @@ const AppFileBrowser = ({ dataSourceId, files }) => {
             &nbsp;{nodeData.title}{' '}
             <ClipboardCopy
               title="Copy url to clipboard"
-              text={`${window.location.origin}${previewFileBase}${nodeData.title}`}
+              text={`${previewFileBase}${nodeData.key}`}
+              absoluteUrl
             />
           </span>
         </span>
@@ -150,33 +154,33 @@ const AppFileBrowser = ({ dataSourceId, files }) => {
             </div>
           </div>
         )}
-        {hasFiles && (<div className="col-8">
-          {/* Header Row for columns */}
-          <div className="c-fileBrowser__header" style={{}}>
-            <span style={{ flex: 1 }}>Name</span>
-            <div
-              style={{
-                display: 'flex',
-                gap: '40px',
-                width: '250px',
-                textAlign: 'right',
+        {hasFiles && (
+          <div className="col-8">
+            {/* Header Row for columns */}
+            <div className="c-fileBrowser__header" style={{}}>
+              <span style={{ flex: 1 }}>Name</span>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '40px',
+                  width: '250px',
+                  textAlign: 'right',
+                }}
+              >
+                <span style={{ width: '80px' }}>Size</span>
+                <span style={{ width: '130px' }}>Date Modified</span>
+              </div>
+            </div>
+            <ConfigProvider
+              theme={{
+                components: {
+                  Tree: {
+                    directoryNodeSelectedBg: '#d8eef6',
+                    directoryNodeSelectedColor: '#000000',
+                  },
+                },
               }}
             >
-              <span style={{ width: '80px' }}>Size</span>
-              <span style={{ width: '130px' }}>Date Modified</span>
-            </div>
-          </div>
-          <ConfigProvider
-            theme={{
-              components: {
-                Tree: {
-                  directoryNodeSelectedBg: '#d8eef6',
-                  directoryNodeSelectedColor: '#000000',
-                },
-              },
-            }}
-          >
-            
               <DirectoryTree
                 onSelect={onSelect}
                 defaultExpandAll
@@ -192,20 +196,22 @@ const AppFileBrowser = ({ dataSourceId, files }) => {
                 }}
                 style={{ background: 'transparent' }}
               />
-            
-          </ConfigProvider>
-        </div>)}
+            </ConfigProvider>
+          </div>
+        )}
         <div className="col-4">
           {error && (
             <div
               className="c-fileBrowser__previewNotice alert alert-warning"
               role="alert"
             >
-             
               <p className="text-center">
                 <i className="fs-1">{error.status}</i> <br />
-                <span>{error.statusText}</span><br />
-                <span>File: <code>{error.file}</code></span>
+                <span>{error.statusText}</span>
+                <br />
+                <span>
+                  File: <code>{error.file}</code>
+                </span>
               </p>
             </div>
           )}
@@ -232,7 +238,7 @@ const AppFileBrowser = ({ dataSourceId, files }) => {
               role="alert"
             >
               <p className="text-center">
-                <i class="bi bi-easel fs-1"></i> <br />
+                <i className="bi bi-easel fs-1"></i> <br />
                 <span>Select a file on the left to preview it.</span>
               </p>
             </div>
