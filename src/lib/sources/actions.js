@@ -7,7 +7,8 @@ import { GLOBAL_SOURCE, PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
 import { sourceMap } from '@/lib/sources/charts';
 import { buildFilterClause } from '@/lib/sources/filter';
-import { chartFiltersSchema, sourceIdSchema } from '@/lib/sources/schema';
+import { chartFiltersSchema } from '@/lib/sources/schema';
+import { sourceIdSchema } from '@/lib/validation';
 import log from 'xac-loglevel';
 
 /**

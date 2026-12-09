@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-export const sourceIdSchema = z.string().trim().min(1).max(64);
-
 const filterValueSchema = z.union([z.string().max(255), z.number()]);
 
 // Chart id -> selected values. Unknown chart ids are ignored by the action.

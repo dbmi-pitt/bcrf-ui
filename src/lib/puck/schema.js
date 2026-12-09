@@ -13,8 +13,6 @@ export const PUCK_COMPONENT_TYPES = [
   'FileChooser',
 ];
 
-export const puckSourceIdSchema = z.string().trim().min(1).max(64);
-
 const puckComponentSchema = z.lazy(() =>
   z.looseObject({
     type: z.enum(PUCK_COMPONENT_TYPES),

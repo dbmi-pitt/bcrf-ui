@@ -3,7 +3,8 @@
 import { updatePuckData as updatePuckDataInDb } from '@/lib/database/puckdata';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
-import { puckDataSchema, puckSourceIdSchema } from '@/lib/puck/schema';
+import { puckDataSchema } from '@/lib/puck/schema';
+import { sourceIdSchema } from '@/lib/validation';
 import log from 'xac-loglevel';
 
 /**
@@ -15,7 +16,7 @@ import log from 'xac-loglevel';
  * @returns {Promise<{ success: boolean, error?: string }>} - the result of the update operation.
  */
 export const updatePuckData = async (sourceId, data) => {
-  const parsedSourceId = puckSourceIdSchema.safeParse(sourceId);
+  const parsedSourceId = sourceIdSchema.safeParse(sourceId);
   if (!parsedSourceId.success) {
     return { success: false, error: 'Invalid source' };
   }

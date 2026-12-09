@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/lib/auth/services';
 import { hasCurrentUserGlobalReadPermission } from '@/lib/permission/actions';
 import { getSummaryDataSource } from '@/lib/sources/services';
 import { getUserByEmail } from '@/lib/users/services';
+import { sourceIdSchema } from '@/lib/validation';
 import { Resend } from 'resend';
 import { z } from 'zod';
 
@@ -12,7 +13,7 @@ const ACCESS_REQUEST_SUBJECT = 'Request Globus Data Sets Access';
 
 const emailRequestSchema = z
   .object({
-    sourceId: z.string().trim().min(1).max(64),
+    sourceId: sourceIdSchema,
   })
   .strict();
 

@@ -7,30 +7,28 @@ import { hasSuperAdminPermission } from '@/lib/database/permissions';
 import { createUserWithGlobalRead, searchUsers } from '@/lib/database/users';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
-import { sourceIdSchema } from '@/lib/sources/schema';
+import {
+  emailSchema,
+  sourceIdSchema,
+  trimmedTextSchema,
+  uuidSchema,
+} from '@/lib/validation';
 import log from 'xac-loglevel';
 import { z } from 'zod';
-
-const emailSchema = z
-  .string()
-  .trim()
-  .pipe(z.email('Enter a valid email address.').max(255));
 
 const lookupUserSchema = z.object({ email: emailSchema }).strict();
 
 const createUserSchema = z
-  .object({ email: emailSchema, identityId: z.uuid() })
+  .object({ email: emailSchema, identityId: uuidSchema })
   .strict();
-
-const trimmedText = z.string().trim().min(1).max(255);
 
 // The user key is a Globus username, so only its length is constrained.
 const userGroupsSchema = z
-  .object({ sourceId: sourceIdSchema, email: trimmedText })
+  .object({ sourceId: sourceIdSchema, email: trimmedTextSchema })
   .strict();
 
 const searchUsersSchema = z
-  .object({ sourceId: sourceIdSchema, query: trimmedText })
+  .object({ sourceId: sourceIdSchema, query: trimmedTextSchema })
   .strict();
 
 async function isCurrentUserSuperAdmin() {

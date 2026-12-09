@@ -1,10 +1,11 @@
+import { uuidSchema } from '@/lib/validation';
 import 'server-only';
 import { z } from 'zod';
 
 const identitiesSchema = z.object({
   identities: z.array(
     z.object({
-      id: z.uuid(),
+      id: uuidSchema,
       username: z.string().min(1).max(255),
       status: z.enum(['used', 'unused', 'closed']),
       name: z.string().trim().min(1).max(255).nullable().optional(),
