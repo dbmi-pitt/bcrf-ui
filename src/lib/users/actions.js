@@ -1,10 +1,113 @@
 'use server';
 
+import { getGlobusIdentity } from '@/lib/auth/identities';
+import { getCurrentUser } from '@/lib/auth/services';
 import { getGroupsForUserInSource } from '@/lib/database/groups';
-import { searchUsers } from '@/lib/database/users';
+import { hasSuperAdminPermission } from '@/lib/database/permissions';
+import { createUserWithGlobalRead, searchUsers } from '@/lib/database/users';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
 import log from 'xac-loglevel';
+import { z } from 'zod';
+
+const emailSchema = z
+  .string()
+  .trim()
+  .pipe(z.email('Enter a valid email address.').max(255));
+
+const lookupUserSchema = z.object({ email: emailSchema }).strict();
+
+const createUserSchema = z
+  .object({ email: emailSchema, identityId: z.uuid() })
+  .strict();
+
+async function isCurrentUserSuperAdmin() {
+  const currentUser = await getCurrentUser();
+  return Boolean(
+    currentUser && (await hasSuperAdminPermission(currentUser.username)),
+  );
+}
+
+/**
+ * Look up a Globus identity so a super admin can review it before adding.
+ *
+ * @param {unknown} input
+ */
+export async function lookupUser(input) {
+  try {
+    if (!(await isCurrentUserSuperAdmin())) {
+      log.warn('Unauthorized attempt to look up a user');
+      return { success: false, error: 'You are not authorized to add users.' };
+    }
+
+    const parsed = lookupUserSchema.safeParse(input);
+    if (!parsed.success) {
+      const { fieldErrors } = z.flattenError(parsed.error);
+      return { success: false, error: 'Check the fields below.', fieldErrors };
+    }
+
+    const identity = await getGlobusIdentity(parsed.data.email);
+    if (!identity.success) {
+      return identity;
+    }
+    return { success: true, user: identity.user };
+  } catch (error) {
+    log.error('Failed to look up user:', error);
+    return {
+      success: false,
+      error: 'Unable to look up the user. Please try again.',
+    };
+  }
+}
+
+/**
+ * Create a user with global read access. The identity is looked up again and
+ * must match the one the admin reviewed.
+ *
+ * @param {unknown} input
+ */
+export async function createUser(input) {
+  try {
+    if (!(await isCurrentUserSuperAdmin())) {
+      log.warn('Unauthorized attempt to create a user');
+      return { success: false, error: 'You are not authorized to add users.' };
+    }
+
+    const parsed = createUserSchema.safeParse(input);
+    if (!parsed.success) {
+      const { fieldErrors } = z.flattenError(parsed.error);
+      return { success: false, error: 'Check the fields below.', fieldErrors };
+    }
+
+    const identity = await getGlobusIdentity(parsed.data.email);
+    if (!identity.success) {
+      return identity;
+    }
+    if (
+      identity.user.uuid.toLowerCase() !== parsed.data.identityId.toLowerCase()
+    ) {
+      return {
+        success: false,
+        error: 'The Globus identity changed. Please search again.',
+      };
+    }
+
+    await createUserWithGlobalRead(identity.user);
+    return { success: true };
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return {
+        success: false,
+        error: 'A user with this Globus identity or username already exists.',
+      };
+    }
+    log.error('Failed to create user:', error);
+    return {
+      success: false,
+      error: 'Unable to add the user. Please try again.',
+    };
+  }
+}
 
 /**
  * Get a user's memberships for a source administrator.
