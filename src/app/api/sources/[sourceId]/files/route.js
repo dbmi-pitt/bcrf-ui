@@ -6,11 +6,19 @@ import {
   insertFile,
   searchFilesByPath,
 } from '@/lib/database/files';
+import { sourceIdSchema } from '@/lib/validation';
 import { createHash, randomUUID } from 'crypto';
 import { fileTypeFromBuffer } from 'file-type';
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 
 const MAX_SIZE = 25 * 1024 * 1024; // 25MB
+
+const uploadPathSchema = z.string().max(1024).optional();
+const getQuerySchema = z.object({
+  path: z.string().max(1024).nullable(),
+  q: z.string().max(255).nullable(),
+});
 
 // Allow-list, not deny-list. Add types deliberately, never subtract from a
 // "blocked" list.
@@ -27,7 +35,11 @@ const ALLOWED_TYPES = new Set([
  * @param {{ params: { sourceId: string } }} context
  */
 export async function POST(req, { params }) {
-  const { sourceId } = await params;
+  const parsedSourceId = sourceIdSchema.safeParse((await params).sourceId);
+  if (!parsedSourceId.success) {
+    return NextResponse.json({ error: 'Invalid source' }, { status: 400 });
+  }
+  const sourceId = parsedSourceId.data;
 
   const usp = await getUserSourcePerms(sourceId);
   if (!usp) {
@@ -61,8 +73,13 @@ export async function POST(req, { params }) {
   // "images/team-photo.png") to control folder placement; otherwise fall
   // back to the raw filename. Either way it goes through the same strict
   // validation before it's trusted for anything.
-  const rawPath = formData.get('path') ?? file.name;
-  const virtualPath = normalizeVirtualPath(rawPath);
+  const parsedPath = uploadPathSchema.safeParse(
+    formData.get('path') ?? undefined,
+  );
+  if (!parsedPath.success) {
+    return NextResponse.json({ error: 'Invalid file path' }, { status: 400 });
+  }
+  const virtualPath = normalizeVirtualPath(parsedPath.data ?? file.name);
   if (!virtualPath) {
     return NextResponse.json({ error: 'Invalid file path' }, { status: 400 });
   }
@@ -141,7 +158,11 @@ function toPickerShape(sourceId, record) {
  * @param {{ params: { sourceId: string } }} context
  */
 export async function GET(req, { params }) {
-  const { sourceId } = await params;
+  const parsedSourceId = sourceIdSchema.safeParse((await params).sourceId);
+  if (!parsedSourceId.success) {
+    return NextResponse.json({ error: 'Invalid source' }, { status: 400 });
+  }
+  const sourceId = parsedSourceId.data;
   const usp = await getUserSourcePerms(sourceId);
 
   if (!usp) {
@@ -156,7 +177,14 @@ export async function GET(req, { params }) {
   }
 
   const { searchParams } = new URL(req.url);
-  const exactPath = searchParams.get('path');
+  const parsedQuery = getQuerySchema.safeParse({
+    path: searchParams.get('path'),
+    q: searchParams.get('q'),
+  });
+  if (!parsedQuery.success) {
+    return NextResponse.json({ error: 'Invalid query' }, { status: 400 });
+  }
+  const { path: exactPath, q } = parsedQuery.data;
 
   if (exactPath !== null) {
     const virtualPath = normalizeVirtualPath(exactPath);
@@ -169,8 +197,11 @@ export async function GET(req, { params }) {
     });
   }
 
-  const q = searchParams.get('q') || '';
-  const records = await searchFilesByPath(sourceId, q.trim().toLowerCase(), 50);
+  const records = await searchFilesByPath(
+    sourceId,
+    (q ?? '').trim().toLowerCase(),
+    50,
+  );
   return NextResponse.json({
     files: records.map((r) => toPickerShape(sourceId, r)),
   });
