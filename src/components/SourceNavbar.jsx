@@ -1,7 +1,10 @@
 'use server';
 
 import { PERMISSION } from '@/lib/permission/constants';
-import { hasCurrentUserPermission } from '@/lib/permission/services';
+import {
+  checkAuthorizedToViewData,
+  hasCurrentUserPermission,
+} from '@/lib/permission/services';
 import { getSummaryDataSource } from '@/lib/sources/services';
 import Navbar from './Navbar';
 
@@ -11,10 +14,8 @@ export default async function SourceNavbar(param) {
     dataSource,
     PERMISSION.ABOUT_WRITE,
   );
-  const authorizedToViewData = await hasCurrentUserPermission(
-    dataSource,
-    PERMISSION.GLOBUS_READ,
-  );
+  const authorizedToViewData = await checkAuthorizedToViewData(dataSource);
+
   const authorizedToAdmin = await hasCurrentUserPermission(dataSource, [
     PERMISSION.SUPER_ADMIN,
     PERMISSION.SOURCE_ADMIN,
