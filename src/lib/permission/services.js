@@ -2,6 +2,8 @@ import { getCurrentUser } from '@/lib/auth/services';
 import { getPermissionsForUserAndSource } from '@/lib/database/permissions';
 import { PERMISSION } from '@/lib/permission/constants';
 import 'server-only';
+import { getSource } from '@/lib/database/sources';
+import log from 'xac-loglevel';
 
 /**
  * Gets the current user's permissions for a source.
@@ -40,3 +42,13 @@ export const hasCurrentUserPermission = async (sourceId, requiredPerms) => {
     required.some((perm) => permissionSet.includes(perm))
   );
 };
+
+export async function checkAuthorizedToViewData(dataSource) {
+  const { terms_of_use } = await getSource(dataSource, ['terms_of_use']);
+
+  const permission = terms_of_use
+    ? PERMISSION.GLOBUS_READ
+    : PERMISSION.READ;
+
+  return hasCurrentUserPermission(dataSource, permission);
+}
