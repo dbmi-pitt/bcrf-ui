@@ -7,18 +7,28 @@ import { hasSuperAdminPermission } from '@/lib/database/permissions';
 import { createUserWithGlobalRead, searchUsers } from '@/lib/database/users';
 import { PERMISSION } from '@/lib/permission/constants';
 import { hasCurrentUserPermission } from '@/lib/permission/services';
+import {
+  emailSchema,
+  sourceIdSchema,
+  trimmedTextSchema,
+  uuidSchema,
+} from '@/lib/validation';
 import log from 'xac-loglevel';
 import { z } from 'zod';
-
-const emailSchema = z
-  .string()
-  .trim()
-  .pipe(z.email('Enter a valid email address.').max(255));
 
 const lookupUserSchema = z.object({ email: emailSchema }).strict();
 
 const createUserSchema = z
-  .object({ email: emailSchema, identityId: z.uuid() })
+  .object({ email: emailSchema, identityId: uuidSchema })
+  .strict();
+
+// The user key is a Globus username, so only its length is constrained.
+const userGroupsSchema = z
+  .object({ sourceId: sourceIdSchema, email: trimmedTextSchema })
+  .strict();
+
+const searchUsersSchema = z
+  .object({ sourceId: sourceIdSchema, query: trimmedTextSchema })
   .strict();
 
 async function isCurrentUserSuperAdmin() {
@@ -31,7 +41,23 @@ async function isCurrentUserSuperAdmin() {
 /**
  * Look up a Globus identity so a super admin can review it before adding.
  *
- * @param {unknown} input
+ * @param {unknown} input - `{ email }`: the Globus username, as an email.
+ * @returns {Promise<
+ *   | {
+ *       success: true,
+ *       user: {
+ *         uuid: string,
+ *         email: string,
+ *         name: string,
+ *         organization: string
+ *       }
+ *     }
+ *   | {
+ *       success: false,
+ *       error: string,
+ *       fieldErrors?: { email?: string[] }
+ *     }
+ * >}
  */
 export async function lookupUser(input) {
   try {
@@ -64,7 +90,16 @@ export async function lookupUser(input) {
  * Create a user with global read access. The identity is looked up again and
  * must match the one the admin reviewed.
  *
- * @param {unknown} input
+ * @param {unknown} input - `{ email, identityId }`: the Globus username and
+ *   the identity id returned by `lookupUser`.
+ * @returns {Promise<
+ *   | { success: true }
+ *   | {
+ *       success: false,
+ *       error: string,
+ *       fieldErrors?: { email?: string[], identityId?: string[] }
+ *     }
+ * >}
  */
 export async function createUser(input) {
   try {
@@ -114,21 +149,18 @@ export async function createUser(input) {
  *
  * @param {string} sourceId
  * @param {string} email
- * @returns {Promise<{success: true, groups: {uuid: string, name: string}[]} | {success: false, error: string}>}
+ * @returns {Promise<
+ *   | { success: true, groups: { uuid: string, name: string }[] }
+ *   | { success: false, error: string }
+ * >}
  */
 export async function getUserGroupsForSource(sourceId, email) {
-  if (
-    typeof sourceId !== 'string' ||
-    !sourceId.trim() ||
-    sourceId.trim().length > 64 ||
-    typeof email !== 'string' ||
-    !email.trim() ||
-    email.trim().length > 255
-  ) {
+  const parsed = userGroupsSchema.safeParse({ sourceId, email });
+  if (!parsed.success) {
     return { success: false, error: 'Invalid source or user.' };
   }
+  const { sourceId: source, email: userEmail } = parsed.data;
 
-  const source = sourceId.trim();
   try {
     const authorized = await hasCurrentUserPermission(source, [
       PERMISSION.SUPER_ADMIN,
@@ -142,7 +174,7 @@ export async function getUserGroupsForSource(sourceId, email) {
       };
     }
 
-    const groups = await getGroupsForUserInSource(source, email.trim());
+    const groups = await getGroupsForUserInSource(source, userEmail);
     return { success: true, groups };
   } catch (error) {
     log.error('Failed to retrieve user group memberships:', error);
@@ -158,33 +190,32 @@ export async function getUserGroupsForSource(sourceId, email) {
  *
  * @param {string} sourceId - Source for the authorization check.
  * @param {string} query - Non-empty search text, up to 255 characters.
- * @returns {Promise<{success: true, users: {name: string, email: string, organization: string | null}[]} | {success: false, error: string}>}
+ * @returns {Promise<
+ *   | { success: true, users: { name: string, email: string, organization: string | null }[] }
+ *   | { success: false, error: string }
+ * >}
  */
 export async function searchUsersForSource(sourceId, query) {
-  if (
-    typeof sourceId !== 'string' ||
-    !sourceId.trim() ||
-    typeof query !== 'string' ||
-    !query.trim() ||
-    query.trim().length > 255
-  ) {
+  const parsed = searchUsersSchema.safeParse({ sourceId, query });
+  if (!parsed.success) {
     return { success: false, error: 'Enter a search of up to 255 characters.' };
   }
+  const { sourceId: source, query: searchQuery } = parsed.data;
 
   try {
-    const authorized = await hasCurrentUserPermission(sourceId, [
+    const authorized = await hasCurrentUserPermission(source, [
       PERMISSION.SUPER_ADMIN,
       PERMISSION.SOURCE_ADMIN,
     ]);
     if (!authorized) {
-      log.warn(`Unauthorized user search for source ${sourceId}`);
+      log.warn(`Unauthorized user search for source ${source}`);
       return {
         success: false,
         error: 'You are not authorized to search users.',
       };
     }
 
-    return { success: true, users: await searchUsers(query.trim()) };
+    return { success: true, users: await searchUsers(searchQuery) };
   } catch (error) {
     log.error('Failed to search users:', error);
     return {
